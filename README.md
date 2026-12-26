@@ -4,6 +4,8 @@ Symulacja rynku na rzutniku. Klasa płaci wydrukowanymi kapibucksami za marchewk
 
 Wystarczy jeden komputer z rzutnikiem i drukarka. Uczniowie nie używają żadnych urządzeń. Aplikacja działa bez internetu, bez kont i po polsku lub angielsku.
 
+**Aplikacja:** https://app.cappysoft.pl/CappySimCoin/
+
 ## Jak zacząć
 
 1. Otwórz `dist/CappySimCoin.html` w przeglądarce. To jeden plik, można go nosić na pendrivie.
