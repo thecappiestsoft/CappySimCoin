@@ -162,5 +162,12 @@ function publicView(s) {
   p.supply = supply(s); p.M = M(s); return p;
 }
 
-C.game = { LIMITS, defaultSupply, create, reduce, undo, replay, restore, publicView, M, supply, denoms, wageOf, orderProblem, clone, canon };
+/** Zlecenie z telefonów: zastępuje w dzienniku wcześniejsze zlecenie tej grupy z tej samej fazy, żeby setki poprawek nie wydłużały zapisu. */
+function resubmit(s, order) {
+  const r = reduce(s, { type: 'SUBMIT_ORDER', order }), a = r.actions;
+  for (let i = a.length - 2; i >= 0 && ['SUBMIT_ORDER', 'CANCEL_ORDER', 'PRINT_MONEY', 'SUPPLY_SHOCK'].includes(a[i].type); i--) if ((a[i].type === 'SUBMIT_ORDER' ? a[i].order.groupId : a[i].type === 'CANCEL_ORDER' ? a[i].groupId : 0) === order.groupId) r.actions.splice(i, 1);
+  return r;
+}
+
+C.game = { LIMITS, resubmit, defaultSupply, create, reduce, undo, replay, restore, publicView, M, supply, denoms, wageOf, orderProblem, clone, canon };
 })(typeof window !== 'undefined' ? window : globalThis);

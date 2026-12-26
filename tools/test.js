@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Testy silnika CappySimCoin: node tools/test.js [część]
-   Bez argumentu uruchamia wszystkie części naraz, każdą w osobnym procesie. Części: rynek, gra, niezmiennik, scenariusze, planer-4, planer-6, planer-8 (liczba grup) */
+   Bez argumentu uruchamia wszystkie części naraz, każdą w osobnym procesie. Części: rynek, gra, niezmiennik, scenariusze, planer-4, planer-6, planer-8 (liczba grup). Telefony mają osobny test: tools/room-test.js */
 'use strict';
 const path = require('path'), PARTS = ['rynek', 'gra', 'niezmiennik', 'scenariusze', 'planer-4', 'planer-6', 'planer-8'], only = process.argv[2];
 if (!only) {
@@ -9,7 +9,7 @@ if (!only) {
     .then(rs => { console.log(rs.map(r => r.out.trim()).join('\n\n')); const bad = rs.filter(r => r.code).length; console.log('\n' + (bad ? 'BŁĘDY w częściach: ' + PARTS.filter((p, i) => rs[i].code).join(', ') : 'Wszystkie części przeszły.')); process.exit(bad ? 1 : 0); });
   return;
 }
-for (const f of ['engine/money', 'engine/market', 'engine/scenarios', 'engine/stats', 'engine/state', 'engine/bots', 'print/planner']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['engine/money', 'engine/market', 'engine/scenarios', 'engine/stats', 'engine/state', 'engine/bots', 'engine/ballot', 'print/planner']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const C = globalThis.CSC, g$ = C.game, M$ = C.money, J = JSON.stringify;
 let n = 0, bad = 0; const misses = [];
 const ok = (c, name, info) => { n++; if (!c) { bad++; console.log('  BŁĄD ' + name + (info === undefined ? '' : ' | ' + J(info))); } };
@@ -57,6 +57,8 @@ if (only === 'gra') {
   ok(g$.M(s) === 600 && s.farmCash === 600 && s.cash[1] === 0, 'na start pieniądze leżą w kasie farmy'); R({ type: 'PAY_WAGES' }); ok(s.cash[1] === 100 && s.farmCash === 0 && g$.M(s) === 600, 'pensja rundy 1 to kwota startowa, bez tworzenia pieniędzy');
   throws(() => g$.reduce(s, { type: 'SUBMIT_ORDER', order: o(1, 5, 21) }), 'order-cash', 'zlecenie ponad stan'); throws(() => g$.reduce(s, { type: 'SUBMIT_ORDER', order: o(1, 1.5, 2) }), 'order-qty', 'ułamek marchewki'); throws(() => g$.reduce(s, { type: 'SUBMIT_ORDER', order: o(9, 1, 2) }), 'order-group', 'obca grupa'); throws(() => g$.reduce(s, { type: 'EAT' }), 'phase', 'zła faza');
   const before = g$.canon(s); g$.reduce(s, { type: 'SUBMIT_ORDER', order: o(1, 1, 2) }); ok(g$.canon(s) === before, 'reduce nie zmienia poprzedniego stanu');
+  { const B = C.ballot, v = { a: { q: 2, p: 30, t: 1 }, b: { q: 1, p: 40, t: 2 } }; ok(B.winner(v).p === 30, 'telefony: przy remisie wcześniejsza propozycja'); v.c = { q: 1, p: 40, t: 3 }; ok(B.winner(v).p === 40 && B.tally(v)[0].n === 2, 'telefony: decyduje poparcie'); ok(B.winner({}) === null, 'telefony: brak propozycji');
+    let x = s; for (let i = 0; i < 300; i++) { x = g$.resubmit(x, o(1 + i % 2, 1, 1 + i % 50)); if (i === 150) x = g$.reduce(x, { type: 'PRINT_MONEY', amount: 60, to: 'all', series: 'B' }); } ok(x.actions.filter(y => y.type === 'SUBMIT_ORDER').length === 2 && x.orders[1].maxPrice === 49, 'telefony: 300 poprawek to dwa wpisy w dzienniku', x.actions.length); eq(g$.restore(x), x, 'telefony: skrócony dziennik odtwarza tę samą grę'); }
   [[1, 2, 40], [2, 2, 30], [3, 3, 30], [4, 4, 25], [5, 1, 100], [6, 0, 0]].forEach(x => R({ type: 'SUBMIT_ORDER', order: o(...x) })); R({ type: 'SETTLE' });
   ok(s.history[0].price === 25 && s.history[0].sold === 9 && s.farmCash === 225 && g$.M(s) === 600, 'rozliczenie', s.history[0]);
   R({ type: 'EAT' }); eq(Object.values(s.happiness), [1, 1, 1, 1, 1, -1], 'zadowolenie: +1 za zjedzoną, −1 za głód'); eq(Object.values(s.carrots), [1, 1, 2, 0, 0, 0], 'reszta zostaje w spiżarni');

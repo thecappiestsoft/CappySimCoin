@@ -3,7 +3,7 @@
 (function (G) {
 'use strict';
 const C = G.CSC = G.CSC || {}, { L, nf, kb, esc, carrots } = C, g$ = C.game;
-let el = null, S = null, X = null, key = '', armed = false, open = '', msg = {}, draft = {};
+let el = null, S = null, X = null, key = '', armed = false, open = '', msg = {}, draft = {}, dirty = 0;
 const $ = q => el.querySelector(q), $$ = q => [...el.querySelectorAll(q)];
 const masked = () => !(X.linked && X.peek);
 const P = () => C.projector;
@@ -61,18 +61,21 @@ function render(s) {
   S = s; const k = [s.actions.filter(a => !/_ORDER$/.test(a.type)).length, s.phase, X.ui.audit, X.linked, X.peek, C.getLang(), X.ui.tab, X.ui.showM].join('|');
   if (k !== key) {
     const sameOrders = s.phase === 'orders' && key.split('|')[1] === 'orders'; if (!sameOrders) { draft = {}; msg = {}; } key = k; armed = false;
-    el.innerHTML = `<div class="ph"><b>${L('Panel nauczyciela', 'Teacher panel')}</b><span>${L('Runda', 'Round')} ${s.round}/${s.config.rounds}</span>${X.linked ? `<em>${L('Rzutnik połączony', 'Projector connected')}</em>` : `<button data-x="window" title="${L('Drugie okno na ekran rzutnika', 'A second window for the projector screen')}">${L('Okno rzutnika', 'Projector window')}</button><button data-x="close" aria-label="${L('Ukryj panel', 'Hide panel')}">✕</button>`}</div><div class="pb"><div class="main">${X.ui.audit ? '' : `<button class="go next" data-x="next"><span>${nextLabel(s)}</span> <kbd>N</kbd></button><p class="warn" role="status" hidden></p>`}${phase(s)}</div><div class="side">${X.linked && s.phase !== 'done' ? wallets(s) : ''}${tools(s)}</div></div>`;
+    el.innerHTML = `<div class="ph"><b>${L('Panel nauczyciela', 'Teacher panel')}</b><span>${L('Runda', 'Round')} ${s.round}/${s.config.rounds}</span>${X.linked ? `<em>${L('Rzutnik połączony', 'Projector connected')}</em>` : `<button data-x="window" title="${L('Drugie okno na ekran rzutnika', 'A second window for the projector screen')}">${L('Okno rzutnika', 'Projector window')}</button><button data-x="close" aria-label="${L('Ukryj panel', 'Hide panel')}">✕</button>`}</div><div class="pb"><div class="main">${X.ui.audit ? '' : `<button class="go next" data-x="next"><span>${nextLabel(s)}</span> <kbd>N</kbd></button><p class="warn" role="status" hidden></p>`}${phase(s)}</div><div class="side">${X.linked && s.phase !== 'done' ? wallets(s) : ''}${tools(s)}</div></div>`; $('.side').append(C.room.panel());
     if (s.phase === 'orders' && !X.ui.audit && !sameOrders) { const i = $('input[data-o]'); if (i) i.focus({ preventScroll: true }); } else if (X.ui.audit === 'count') $('input[data-a]').focus();
   }
   if (s.phase === 'orders' && !X.ui.audit) s.config.groups.forEach(g => mark(g.id));
 }
 function mark(id) {
   const st = $(`.or[data-g="${id}"] .st`); if (!st) return; const m = msg[id], o = S.orders[id];
-  st.className = 'st' + (m ? ' bad' : o ? ' ok' : ''); st.textContent = m || (!o ? '' : o.qty || masked() ? L('✓ złożone', '✓ in') : L('✓ nie kupuje', '✓ not buying'));
+  st.className = 'st' + (m ? ' bad' : o ? ' ok' : ''); const t = C.room.active(id); st.textContent = m || (!o ? '' : o.qty || masked() ? L('✓ złożone', '✓ in') : L('✓ nie kupuje', '✓ not buying')) + (t ? (o ? ', ' : '') + t + L(' os.', ' ppl') : '');
 }
+/** Zlecenie przyszło z telefonów: pokaż je w wierszu, chyba że właśnie tu ktoś pisze. */
+function fill(id) { const o = S.orders[id], r = $(`.or[data-g="${id}"]`); if (!r || (dirty === id && r.contains(document.activeElement))) return; delete msg[id]; if (!o) delete draft[id]; else draft[id] = [String(o.qty), o.qty ? String(o.maxPrice) : '']; const d = draft[id] || ['', '']; field(id, 0).value = d[0]; field(id, 1).value = d[1]; }
 const field = (id, k) => $(`input[data-o="${id}"][data-k="${k}"]`);
 /** Zatwierdza wiersz. Zwraca true, gdy zlecenie przyjęte. fix: drugi Enter zmniejsza ilość do możliwej. */
 function submit(id, fix) {
+  if (dirty === id) dirty = 0;
   const q = field(id, 0).value, p = field(id, 1).value; if (q === '') return false;
   const o = { groupId: id, qty: +q, maxPrice: +q ? +p : 0 }; if (o.qty && p === '') return false;
   const same = S.orders[id]; if (same && same.qty === o.qty && same.maxPrice === o.maxPrice) { if (msg[id]) { delete msg[id]; mark(id); } return true; }
@@ -93,7 +96,7 @@ function keys(e) {
   } else if (i.dataset.a) { e.preventDefault(); const n = field2(+i.dataset.a + 1); if (n) n.focus(); else $('[data-x="audit-check"]').focus(); }
 }
 const field2 = id => $(`input[data-a="${id}"]`);
-function input(e) { const i = e.target; if (i.inputMode !== 'numeric' && i.getAttribute('inputmode') !== 'numeric') return; const v = i.value.replace(/\D/g, ''); if (v !== i.value) i.value = v; if (i.dataset.o) { const id = +i.dataset.o; draft[id] = [field(id, 0).value, field(id, 1).value]; if (msg[id]) { delete msg[id]; mark(id); } } }
+function input(e) { const i = e.target; if (i.inputMode !== 'numeric' && i.getAttribute('inputmode') !== 'numeric') return; const v = i.value.replace(/\D/g, ''); if (v !== i.value) i.value = v; if (i.dataset.o) { const id = dirty = +i.dataset.o; draft[id] = [field(id, 0).value, field(id, 1).value]; if (msg[id]) { delete msg[id]; mark(id); } } }
 function leave(e) { const i = e.target; if (!i.dataset || !i.dataset.o || S.phase !== 'orders') return; const id = i.dataset.o, to = e.relatedTarget; if (to && to.dataset && to.dataset.o === id) return; submit(+id); }
 function change(e) {
   const x = e.target.dataset && e.target.dataset.x; if (x === 'peek') X.set({ peek: e.target.checked }); if (x === 'showM') X.setUi({ showM: e.target.checked }); if (x === 'pick') X.set({ pick: +e.target.value });
@@ -113,11 +116,11 @@ function next() {
 function click(e) {
   const b = e.target.closest('[data-x]'); if (e.target.closest('summary')) { const d = e.target.closest('details'); open = d.open ? '' : d.dataset.d; } if (!b || b.tagName !== 'BUTTON') return; const x = b.dataset.x;
   if (x === 'next') next(); else if (x === 'window') X.openProjector(); else if (x === 'close') X.togglePanel(false); else if (x === 'undo') X.undo('step'); else if (x === 'undo-round') X.undo('round'); else if (x === 'export') C.store.exportGame(S); else if (x === 'home') X.home(); else if (x === 'png') X.png();
-  else if (x === 'sample') { draft = {}; msg = {}; S.config.groups.forEach(g => { const o = C.bots.human(S, g.id); field(g.id, 0).value = o.qty; field(g.id, 1).value = o.qty ? o.maxPrice : ''; draft[g.id] = [String(o.qty), String(o.qty ? o.maxPrice : '')]; }); S.config.groups.forEach(g => submit(g.id)); $('.next').focus(); }
+  else if (x === 'sample') { const who = S.config.groups.filter(g => !C.room.isOpen() || !S.orders[g.id]); who.forEach(g => { delete msg[g.id]; const o = C.bots.human(S, g.id); field(g.id, 0).value = o.qty; field(g.id, 1).value = o.qty ? o.maxPrice : ''; draft[g.id] = [String(o.qty), String(o.qty ? o.maxPrice : '')]; }); who.forEach(g => submit(g.id)); $('.next').focus(); }
   else if (x === 'audit') X.setUi({ audit: 'count' }); else if (x === 'audit-end') X.setUi({ audit: null });
   else if (x === 'audit-check') { const c = {}; $$('input[data-a]').forEach(i => { if (i.value !== '') c[i.dataset.a] = +i.value; }); X.dispatch({ type: 'AUDIT', counted: c }, { audit: 'done' }); }
   else if (x === 'print') { const f = b.closest('form'), n = +f.amt.value, to = f.to.value; if (!n) { f.amt.focus(); return; } open = ''; X.dispatch({ type: 'PRINT_MONEY', amount: n, to: /\d/.test(to) ? +to : to, series: f.ser.value }); }
   else if (x === 'supply') X.dispatch({ type: 'SUPPLY_SHOCK', factor: +b.dataset.f }); else if (x === 'redenom') { open = ''; X.dispatch({ type: 'REDENOMINATE', ratio: +b.dataset.f, newSeries: C.scenarios.freeSeries(S) }); }
 }
-C.teacher = { mount, render, next, nextLabel, handout, reset: () => { key = ''; } };
+C.teacher = { mount, fill, mark: id => { if (S && S.phase === 'orders' && !X.ui.audit) mark(id); }, render, next, nextLabel, handout, reset: () => { key = ''; } };
 })(window);

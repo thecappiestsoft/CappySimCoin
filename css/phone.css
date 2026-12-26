@@ -1,0 +1,35 @@
+/* CappySimCoin – ekran telefonu (od 320 px). */
+#phone { min-height: 100vh; min-height: 100dvh; background: var(--sky2); font-size: 17px; line-height: 1.4; }
+#phone button { min-height: 48px; }
+.pm { max-width: 460px; margin: auto; padding: 20px 16px 40px; text-align: center; }
+.pm h1 { font-size: 34px; } .pk svg { width: 128px; margin: 4px auto; display: block; }
+.pj { text-align: left; margin: 14px 0; --kr-accent: var(--leaf); --kr-font: 17px/1.45 var(--text); --kr-fg: var(--ink); --kr-border: 2px solid var(--line); }
+.pt { display: flex; align-items: center; gap: 12px; background: var(--g); color: #fff; padding: 10px 14px; position: sticky; top: 0; z-index: 2; }
+.pt div { min-width: 0; flex: 1; } .pt b { font: 700 21px/1.15 var(--sign); display: block; overflow-wrap: anywhere; } .pt small { font-size: 14px; }
+.phn { font: 600 16px var(--sign); text-align: right; }
+.pn { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--g); font: 700 22px/1 var(--sign); flex: none; }
+.pw { margin: 0; background: #fff3bf; padding: 10px 14px; font-weight: 600; }
+.pb2 { max-width: 520px; margin: auto; padding: 14px 14px 40px; } .pb2 h2 { font-size: 23px; margin: 8px 0; }
+.pb2 .big { font: 600 23px/1.3 var(--sign); text-align: center; margin: 8px 0 14px; text-wrap: balance; } .pb2 > .lnk { display: block; margin: 12px auto 0; }
+.pg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pg button { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border-color: var(--g); min-width: 0; } .pg b { font: 700 19px/1.15 var(--sign); overflow-wrap: anywhere; } .pg small { font-weight: 400; } .pg .pn { background: var(--g); color: #fff; } .pg .on { box-shadow: inset 0 0 0 3px var(--g); }
+.pwl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--line); border: 2px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+.pwl div { background: #fff; padding: 8px 4px; text-align: center; } .pwl span { display: block; font-size: 13px; color: var(--soft); } .pwl b { font: 700 19px/1.2 var(--sign); }
+.pf { background: #fff; border-radius: 14px; padding: 14px; border: 2px solid var(--line); }
+.pr2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 600; } .pst { display: flex; align-items: center; gap: 6px; }
+.ps { width: 52px; padding: 0; font-size: 26px; line-height: 1; } .pq { font: 700 32px/1 var(--sign); width: 46px; text-align: center; }
+.pi { width: 150px; padding: 8px 12px; font: 700 28px/1.2 var(--sign); text-align: right; border: 2px solid var(--ink); border-radius: 8px; }
+.psum { margin: 0 0 10px; min-height: 1.4em; } .pf .go { width: 100%; font-size: 19px; } .pe { margin: 8px 0 0; font-weight: 600; color: var(--leaf2); min-height: 1.4em; } .bad { color: #a61e1e !important; }
+.small { font-size: 15px; color: var(--soft); margin: 0 0 10px; }
+.pp { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 8px; border-color: var(--line); padding: 8px 14px; } .pp:disabled { opacity: 1; } .pp b { white-space: nowrap; color: var(--leaf2); }
+.pp.won { border-color: var(--carrot); background: #fff4e6; } .pp.me b { background: var(--leaf); color: #fff; border-radius: 20px; padding: 4px 12px; } .pp em { display: block; font: 700 14px var(--sign); color: #a33409; }
+
+/* ---- kod na rzutniku ---- */
+.rj { position: absolute; inset: 0; z-index: 40; background: #0f5c4df2; display: grid; place-items: center; padding: 1.5rem; }
+.rj .rcard { background: #fff; border-radius: 1.4rem; padding: 1.6rem 2.2rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem 2.4rem; align-items: center; width: min(74rem, 96vw); box-shadow: 0 .6rem 0 #0006; }
+.rj .qr svg { width: min(25rem, 56vh); height: auto; display: block; } .rj h2 { font-size: 2.6rem; } .rj p { font-size: 1.75rem; line-height: 1.25; margin: .5rem 0 0; overflow-wrap: anywhere; }
+.rj .cd { font: 700 5.6rem/1.05 ui-monospace, Consolas, monospace; white-space: nowrap; margin: .3rem 0 0; } .rj .grp { grid-column: 1 / 3; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.6rem; font: 700 1.75rem var(--sign); margin-top: .5rem; } .rj .grp > span { display: inline-flex; align-items: center; gap: .4rem; }
+@media (max-width: 900px) { .rj .rcard { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .rj .grp { grid-column: 1; } .rj .cd { font-size: 3rem; } }
+
+/* ---- część panelu ---- */
+.phones { border-top: 2px solid var(--line); margin-top: 14px; padding-top: 10px; } .phones h4 { font: 700 18px var(--sign); margin: 0 0 4px; } .phones .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .rc b { font: 700 24px ui-monospace, Consolas, monospace; margin-right: 8px; } .rc { margin: 4px 0; }

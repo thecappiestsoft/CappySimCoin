@@ -19,7 +19,7 @@ function mount(root) {
   el = root; now = null; chartKey = '';
   el.innerHTML = `<header class="awn"><div class="brand">${carrotIcon}<span>CappySimCoin</span></div><div class="yr" aria-live="polite"></div><ol class="phs"></ol><div class="dock"></div></header>
 <div class="market"><section class="stall"><div class="sign"><h2></h2><div class="flaps" role="img"></div><p class="chg"></p></div><div class="shop"><svg class="booth" viewBox="0 0 520 176" preserveAspectRatio="xMidYMax meet"></svg><div class="lbl"></div><p class="say" aria-live="polite"></p></div></section><section class="board"></section></div>
-<div class="tiles"></div><div class="fx" aria-hidden="true"></div><div class="ov" hidden></div><div class="sum" hidden></div>`;
+<div class="tiles"></div><div class="fx" aria-hidden="true"></div><div class="ov" hidden></div><div class="sum" hidden></div><div class="rj" hidden></div>`;
 }
 
 /* ---------- stałe części ---------- */
@@ -157,6 +157,11 @@ function show(m) {
   const sum = $('.sum'); if (v.phase === 'done') { el.dataset.phase = 'done'; $('.ov').hidden = true; head(v); C.summary.render(sum, v, UI, motion && !m.jump && !(prev && prev.phase === 'done')); return; } sum.hidden = true; sum.innerHTML = '';
   if (prev && prev.phase !== 'done' && motion && !m.jump && (v.phase !== prev.phase || v.events.length > prev.events.length)) animate(prev, v, me).catch(() => { delete el.dataset.busy; if (me === run) render(v); }); else render(v);
 }
+/** Kod pokoju dla telefonów; r = null, gdy ma go nie być. */
+function room(r) {
+  const o = el && $('.rj'); if (!o) return; o.hidden = !r; if (!r) { o.innerHTML = ''; return; }
+  o.innerHTML = `<div class="rcard"><div class="qr">${r.url ? G.CappyRoom.qrSvg(r.url, { title: L('Kod QR do gry', 'QR code for the game') }) : ''}</div><div><h2>${r.locked ? L('Wejście jest zamknięte', 'The door is closed') : L('Dołącz telefonem', 'Join with your phone')}</h2><p>${L('Zeskanuj kod albo wejdź na', 'Scan the code or go to')} <b>${esc(r.addr || '')}</b> ${L('i wybierz „Dołącz telefonem”.', 'and choose “Join with a phone”.')}</p><p class="cd">${esc(r.code)}</p><p>${L('W pokoju: ', 'In the room: ')}<b>${r.online}</b>${r.none ? L(', bez grupy: ', ', no group: ') + `<b>${r.none}</b>` : ''}</p></div><div class="grp">${now ? now.config.groups.map((g, i) => `<span>${badge(g.id)} ${esc(g.name)}: ${r.n[i] || 0}</span>`).join('') : ''}</div></div>`;
+}
 const resize = () => { if (el && now) { if (now.phase === 'done') C.summary.render($('.sum'), now, UI, false); else if (!el.dataset.busy) board(now, true); } };
-C.projector = { mount, show, resize, badge, noteList, carrotIcon, smile, pantry, phaseName, busy: () => !!(el && el.dataset.busy) };
+C.projector = { mount, show, room, resize, badge, noteList, carrotIcon, smile, pantry, phaseName, busy: () => !!(el && el.dataset.busy) };
 })(window);

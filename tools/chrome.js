@@ -21,6 +21,7 @@ module.exports = async function chrome() {
     return { s, ev, until, size, shot, key, type, click, reload: async () => { await ev('window.__old=1'); await cdp('Page.reload', {}, s); await until('!window.__old&&window.CSC&&CSC.setup'); }, go: async u => { await cdp('Page.navigate', { url: u }, s); await until('window.CSC&&CSC.setup'); } };
   };
   const tab = async (url, w = 1280, h = 720) => { const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' }), t = await attach(targetId); await t.size(w, h); await t.go(url); return t; };
+  const pupil = async (url, w = 375, h = 740) => { const { browserContextId } = await cdp('Target.createBrowserContext'), { targetId } = await cdp('Target.createTarget', { url: 'about:blank', browserContextId }), t = await attach(targetId); await t.size(w, h); await t.go(url); return t; };
   const popup = async part => { for (let i = 0; i < 100; i++) { const t = (await cdp('Target.getTargets')).targetInfos.find(x => x.type === 'page' && x.url.includes(part)); if (t) return attach(t.targetId); await wait(50); } throw new Error('brak okna ' + part); };
-  return { cdp, tab, popup, errors, requests, wait, close: async () => { ch.kill(); await wait(500); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { /* Windows zwalnia pliki z opóźnieniem */ } } };
+  return { cdp, tab, pupil, popup, errors, requests, wait, close: async () => { ch.kill(); await wait(500); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { /* Windows zwalnia pliki z opóźnieniem */ } } };
 };

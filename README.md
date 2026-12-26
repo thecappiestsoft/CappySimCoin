@@ -4,7 +4,7 @@
 
 Symulacja rynku na rzutniku. Klasa płaci wydrukowanymi kapibucksami za marchewki, nauczyciel może dodrukować pieniądze, a uczniowie widzą, co dzieje się z cenami i portfelami. Na lekcję WOS-u, przedsiębiorczości albo edukacji finansowej.
 
-Wystarczy jeden komputer z rzutnikiem i drukarka. Uczniowie nie używają żadnych urządzeń. Aplikacja działa bez internetu, bez kont i po polsku lub angielsku.
+Wystarczy jeden komputer z rzutnikiem i drukarka. Aplikacja działa bez internetu, bez kont i po polsku lub angielsku. Telefony uczniów są tylko [dodatkiem](#telefony-uczniów-dodatek).
 
 **Aplikacja:** https://app.cappysoft.pl/CappySimCoin/
 
@@ -21,10 +21,26 @@ Wystarczy jeden komputer z rzutnikiem i drukarka. Uczniowie nie używają żadny
 | U | cofnij krok |
 | T | pokaż lub ukryj panel nauczyciela |
 | F | pełny ekran |
+| K | pokaż lub ukryj kod pokoju (tylko z telefonami) |
 
 **Dwa ekrany:** w panelu kliknij „Okno rzutnika” i przeciągnij nowe okno na rzutnik. Panel zostaje na laptopie. **Jeden ekran:** liczby wpisywane w zleceniach są zakryte zawsze trzema kropkami, więc nie widać nawet, ile mają cyfr.
 
 **Próba bez klasy:** podczas zleceń kliknij „wpisz przykładowe zlecenia”. **Runda próbna z klasą:** zagrajcie rundę 1 i kliknij „Cofnij rundę”.
+
+## Telefony uczniów (dodatek)
+
+W grze może wziąć udział do 60 osób, każda ze swojego telefonu. Zaznacz „Uczniowie dołączą telefonami” przed startem albo kliknij „Otwórz pokój” w panelu w trakcie gry.
+
+1. Klasa skanuje kod QR albo wpisuje kod z rzutnika. Pseudonim losuje aplikacja, każda osoba wybiera swoją grupę.
+2. Podczas zleceń każda osoba wysyła propozycję albo popiera cudzą. **Zleceniem grupy zostaje propozycja z największym poparciem**, a przy remisie wcześniejsza.
+3. Rozliczasz rynek klawiszem N. Telefon pokazuje, ile grupa kupiła i ile ma zapłacić. Banknoty i żetony krążą jak zawsze.
+
+- Propozycje widzi tylko ta sama grupa. Nie ma ich na rzutniku ani w danych wysyłanych do innych telefonów, a w czasie zleceń nie można zmienić grupy.
+- Zlecenie wpisane w panelu ma pierwszeństwo do końca rundy. Klawisz U oddaje decyzję grupie. Grupy z telefonami i na papierze mogą grać razem.
+- Gdy zniknie internet, gra trwa, a zlecenia wpisujesz ręcznie. Odświeżenie strony po obu stronach niczego nie kasuje.
+- Ktoś z drugim telefonem mógłby dołączyć do cudzej grupy. Po wejściu klasy kliknij „Zamknij wejście”.
+
+Pokoje obsługuje [CappyRoom](https://github.com/thecappiestsoft/CappyRoom). Pomiar z 26.12.2026, jeden komputer, lokalny przekaźnik z opóźnieniem ok. 40 ms, 60 symulowanych telefonów: dołączenie najdłużej 0,4 s, 60 propozycji wysłanych w ciągu sekundy potwierdzonych najdłużej po 0,13 s. **Nie sprawdzono** 60 prawdziwych telefonów, sieci szkolnej ani Safari i Firefoksa.
 
 ## Scenariusze
 
@@ -79,23 +95,27 @@ Banknoty mają 100 × 50 mm, własny rysunek i na każdym napis „Pieniądz szk
 
 ## Zapis i prywatność
 
-Gra zapisuje się w przeglądarce po każdym kroku i po odświeżeniu strony wraca do tego samego miejsca. Można ją też zapisać do pliku `.cappycoin.json` (zawiera zlecenia, więc nie pokazuj go klasie w trakcie gry). Nic nie jest wysyłane do internetu.
+Gra zapisuje się w przeglądarce po każdym kroku i po odświeżeniu strony wraca do tego samego miejsca. Można ją też zapisać do pliku `.cappycoin.json` (zawiera zlecenia, więc nie pokazuj go klasie w trakcie gry). Bez otwartego pokoju nic nie jest wysyłane do internetu.
+
+Z telefonami dane idą zaszyfrowane przez dwa publiczne serwery pośredniczące albo wprost między urządzeniami. Serwery nie widzą treści, ale widzą adresy IP. Aplikacja nie pyta o imiona, a pokój znika po jego zakończeniu lub zamknięciu karty nauczyciela.
 
 ## Dla programistów
 
-Czysty HTML, CSS i JavaScript, bez zależności. Silnik to czysta funkcja `reduce(stan, akcja)`, a gra jest zawsze odtwarzalna z dziennika akcji.
+Czysty HTML, CSS i JavaScript. Jedyna biblioteka to dołączony plik `js/kapi-room.js` (CappyRoom 1.1.0, bez zmian). Silnik to czysta funkcja `reduce(stan, akcja)`, a gra jest zawsze odtwarzalna z dziennika akcji.
 
 ```
 node tools/test.js            # silnik, scenariusze, planer
 node tools/bundle.js          # dist/CappySimCoin.html, limit 300 KB
 node tools/browser-test.js    # cała gra w Chrome lub Edge bez okna
+node tools/room-test.js       # telefony przez lokalny broker, także 60 naraz
 ```
 
 | Katalog | Co zawiera |
 |---|---|
 | `js/engine/` | rynek, banknoty, scenariusze, wskaźniki, stan gry, automatyczne grupy |
 | `js/print/` | rysunki, planer i arkusze A4 |
-| `js/ui/` | rzutnik, panel nauczyciela, ekran startowy, podsumowanie |
+| `js/ui/` | rzutnik, panel nauczyciela, ekran startowy, podsumowanie, ekran telefonu |
+| `js/room.js` | pokój: propozycje grup, tajność, powrót po odświeżeniu |
 
 Na później: drugi towar i ceny względne, edytor scenariuszy, kredyt, audyt kamerą, tryb „fałszerz”.
 
