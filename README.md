@@ -1,5 +1,7 @@
 # CappySimCoin
 
+🌐 **Opis, zrzuty ekranu i wskazówki dla nauczycieli:** [CappySimCoin na CappySoft.pl](https://cappysoft.pl/2026/12/26/cappysimcoin/)
+
 Symulacja rynku na rzutniku. Klasa płaci wydrukowanymi kapibucksami za marchewki, nauczyciel może dodrukować pieniądze, a uczniowie widzą, co dzieje się z cenami i portfelami. Na lekcję WOS-u, przedsiębiorczości albo edukacji finansowej.
 
 Wystarczy jeden komputer z rzutnikiem i drukarka. Uczniowie nie używają żadnych urządzeń. Aplikacja działa bez internetu, bez kont i po polsku lub angielsku.
