@@ -36,7 +36,7 @@
 .kapi { animation: none; }
 .kapi .kh { transform-origin: 50px 90px; animation: nod 5s ease-in-out infinite; }
 @keyframes nod { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(-4deg); } 90% { transform: rotate(3deg); } }
-.eyes { transform-origin: 50px 40px; animation: blink 6s infinite; }
+.eyes { transform-origin: 0 -15px; animation: blink 6s infinite; }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
 .say { margin: .35rem 0 0; background: #fff; border-radius: .7rem; padding: .4rem 1rem; font-size: 1.25rem; line-height: 1.3; align-self: center; text-align: center; position: relative; }
 .say b { font: 700 1.75rem/1 var(--sign); }
