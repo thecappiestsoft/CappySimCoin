@@ -1,0 +1,34 @@
+/* Arkusze A4. Te same reguły służą podglądowi i wydrukowi. */
+.sheet { position: relative; width: 210mm; height: 297mm; background: #fff; color: #1b1b1b; overflow: hidden; font-family: Arial, "Segoe UI", sans-serif; }
+.pc { position: absolute; overflow: hidden; }
+.pc > svg { display: block; width: 100%; height: 100%; }
+.cuts { position: absolute; inset: 0; width: 210mm; height: 297mm; pointer-events: none; }
+.cuts path { stroke: #000; stroke-width: .25; stroke-dasharray: 3 2; fill: none; }
+.foot { position: absolute; left: 10mm; right: 10mm; bottom: 9mm; font-size: 9pt; text-align: center; color: #333; }
+.ord, .evc { box-sizing: border-box; height: 100%; padding: 11mm 10mm; display: flex; flex-direction: column; gap: 6mm; }
+.sheet header { display: flex; align-items: center; gap: 4mm; }
+.sheet header > div { flex: 1; min-width: 0; }
+.sheet header b { display: block; font-size: 17pt; line-height: 1.1; overflow-wrap: anywhere; }
+.sheet header span { font-size: 11pt; }
+.ord p { margin: 0; font-size: 15pt; line-height: 1.9; }
+.ord i { display: inline-block; width: 26mm; height: 11mm; border: .4mm solid #000; border-radius: 2mm; vertical-align: middle; background: #fff; }
+.sheet small { margin-top: auto; font-size: 9.5pt; line-height: 1.35; }
+.hh { box-sizing: border-box; height: 100%; padding: 9mm 12mm 10mm; display: flex; flex-direction: column; gap: 3mm; }
+.hh table { width: 100%; border-collapse: collapse; flex: 1; }
+.hh th, .hh td { border: .3mm solid #000; padding: 1mm 2mm; font-size: 10pt; text-align: center; }
+.hh td:first-child { font-weight: 700; font-size: 13pt; width: 16mm; }
+.evc { gap: 4mm; }
+.evc > span { font-size: 10pt; }
+.evc > b { font-size: 19pt; line-height: 1.1; }
+.evc > p { margin: 0; font-size: 12.5pt; line-height: 1.4; }
+.evc .evart { width: 85mm; height: 51mm; display: block; }
+#print { display: none; }
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { margin: 0; padding: 0; background: #fff !important; min-height: 0 !important; height: auto !important; overflow: visible !important; }
+  body.printing > :not(#print):not(svg) { display: none !important; }
+  body.printing #print { display: block; }
+  .sheet { break-after: page; break-inside: avoid; }
+  .sheet:last-child { break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

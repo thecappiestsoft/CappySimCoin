@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CappySimCoin</title>
+<meta name="description" content="Symulacja rynku na rzutniku: klasa płaci wydrukowanymi kapibucksami i sama wywołuje inflację. / A classroom market simulation with printed play money.">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwZjVjNGQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyNCIgZmlsbD0iI2ZmZDQzYiIgc3Ryb2tlPSIjNWY0MjAwIiBzdHJva2Utd2lkdGg9IjMiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNSAxMykgc2NhbGUoLjkpIiBzdHJva2U9IiM1YzI1MDIiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjcgMTNxLTQtOSAxLTExIDIgNCAxIDkgMy03IDktNi0xIDYtNyA4IDYgMCA3IDQtNSA0LTExLTJ6IiBmaWxsPSIjNWM5NDBkIiBzdHJva2U9IiMyYjNhMTAiLz48cGF0aCBkPSJNMjkgMTJxNSA1IDAgMTFRMjAgMzQgNCAzOCA2IDIxIDE4IDEycTYtNSAxMSAweiIgZmlsbD0iI2Y3NjcwNyIvPjwvZz48L3N2Zz4K">
+<style>
+/* CappySimCoin – kolory targowiska: zieleń straganu, marchewka, papier listy zakupów. */
+:root {
+  --ink: #14213d; --soft: #4a5872; --leaf: #0f5c4d; --leaf2: #0a4539; --carrot: #d9480f; --sky: #cfe9ef; --sky2: #e6f4f7; --wheat: #e9c46a; --line: #b9ccd3; --paper: #fff;
+  --sign: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif; --text: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: clamp(16px, min(1.25vw, 2.2222vh), 40px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: var(--text); color: var(--ink); background: var(--sky2); min-height: 100vh; }
+button, input, select { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--sign); line-height: 1.1; margin: 0; }
+button { cursor: pointer; border: 2px solid var(--ink); background: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 600; min-height: 40px; }
+button:hover:not(:disabled) { background: var(--sky2); }
+button:disabled { opacity: .45; cursor: default; }
+button.go, .file { background: var(--leaf); border-color: var(--leaf2); color: #fff; }
+button.go:hover:not(:disabled) { background: var(--leaf2); }
+button.lnk { border: 0; background: none; padding: 4px 0; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; color: var(--leaf2); text-align: left; }
+:focus-visible { outline: 3px solid #1971c2; outline-offset: 2px; }
+kbd { font: 700 .8em var(--sign); border: 1.5px solid currentColor; border-radius: 5px; padding: 1px 6px; margin-left: 4px; }
+.ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+.bd { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--g); color: #fff; font: 700 1em/1 var(--sign); flex: none; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tiny { font-size: 13px; color: var(--soft); margin: 8px 0; line-height: 1.45; }
+
+/* ---- ekran startowy (px, bo to widok na laptopie) ---- */
+#home { font-size: 16px; display: flex; flex-direction: column; min-height: 100vh; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px max(20px, calc(50vw - 610px)); background: var(--leaf); color: #fff; position: relative; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: repeating-linear-gradient(90deg, var(--carrot) 0 34px, #fff 34px 68px); border-radius: 0 0 8px 8px; box-shadow: 0 3px 0 #14213d22; }
+.top button { background: none; border-color: transparent; color: #fff; }
+.top button:hover { background: var(--leaf2) !important; }
+.top button[aria-pressed="true"] { border-color: #fff; }
+.logo { font-family: var(--sign); font-size: 22px; padding-left: 0; }
+#home main { width: min(1220px, 100% - 40px); margin: 38px auto 32px; flex: 1; }
+.hello { display: grid; grid-template-columns: 120px 1fr; gap: 22px; align-items: center; margin-bottom: 26px; }
+.hello svg { width: 120px; }
+.hello h1 { font-size: clamp(28px, 3.4vw, 44px); text-wrap: balance; max-width: 22ch; }
+.hello p { font-size: 18px; margin: 8px 0 0; max-width: 62ch; }
+.resume { margin-top: 12px; }
+.set h2 { font-size: 24px; margin-bottom: 12px; }
+.set section + section { margin-top: 28px; }
+.scg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.sc { display: grid; grid-template-columns: 132px 1fr; grid-template-rows: auto 1fr; column-gap: 14px; text-align: left; padding: 10px; border: 2px solid var(--line); border-radius: 12px; font-weight: 400; transition: transform .15s, border-color .15s; }
+.sc .evart { grid-row: 1 / 3; width: 132px; border-radius: 6px; }
+.sc b { font: 700 19px/1.15 var(--sign); }
+.sc span { font-size: 14px; line-height: 1.35; margin-top: 4px; }
+.sc:hover { transform: translateY(-2px); }
+.sc[aria-checked="true"] { border-color: var(--leaf); box-shadow: inset 0 0 0 2px var(--leaf); }
+.sc[aria-checked="true"] b::after { content: " ✓"; color: var(--leaf); }
+.stps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stp { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.stp > span { font-weight: 600; font-size: 15px; }
+.stp div { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.stp button { width: 42px; padding: 0; font-size: 22px; line-height: 1; }
+.stp output { font: 700 30px/1 var(--sign); }
+.stp small { color: var(--soft); display: block; margin-top: 6px; }
+.names { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 14px; margin-top: 14px; }
+.names label { display: flex; align-items: center; gap: 8px; }
+.names input { width: 100%; min-width: 0; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
+.act { padding-bottom: 8px; }
+.act .btns > * { font-size: 18px; padding: 12px 20px; }
+.file { background: none; color: var(--leaf2); border: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; cursor: pointer; border-radius: 8px; position: relative; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; font-size: 0; }
+.file:focus-within { outline: 3px solid #1971c2; }
+.ft { padding: 16px 20px; text-align: center; font-size: 14px; background: #fff; border-top: 2px solid var(--line); }
+.ft a { color: var(--leaf2); }
+.help .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 48px; }
+.help h1, .plan h1 { font-size: 38px; margin: 6px 0 14px; }
+.help h2 { font-size: 23px; margin: 16px 0 8px; }
+.help li, .help p { line-height: 1.55; margin-bottom: 7px; max-width: 62ch; }
+.help ol, .help ul { padding-left: 22px; margin: 0; }
+.keys { list-style: none; padding: 0 !important; }
+.plan { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 36px; align-items: start; }
+.pr { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.pr input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--leaf); }
+.pr small { display: block; color: var(--soft); line-height: 1.4; }
+.pr em { font: 700 16px var(--sign); white-space: nowrap; }
+.sw svg { width: 34px; height: 17px; vertical-align: -3px; }
+.pl-l .btns { margin-top: 16px; }
+.pl-l .go { font-size: 18px; padding: 12px 20px; }
+.prev { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; max-height: calc(100vh - 130px); overflow: auto; padding: 4px; position: sticky; top: 16px; }
+.th { aspect-ratio: 210 / 297; position: relative; box-shadow: 0 0 0 1px var(--line), 0 3px 10px #14213d22; background: #fff; overflow: hidden; container-type: inline-size; }
+.th > div { transform-origin: 0 0; transform: scale(calc(100cqw / 210mm)); width: 210mm; }
+@supports not (transform: scale(calc(1px / 1px))) { .th > div { transform: scale(.24); } }
+
+/* ---- panel nauczyciela ---- */
+#panel { position: fixed; z-index: 60; right: 0; top: 0; bottom: 0; width: min(480px, 100vw); background: #fff; border-left: 3px solid var(--ink); box-shadow: -10px 0 30px #14213d33; font-size: 15px; display: flex; flex-direction: column; animation: slide .25s ease-out; }
+@keyframes slide { from { transform: translateX(60px); opacity: 0; } }
+.ph { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--ink); color: #fff; }
+.ph b { font: 700 18px var(--sign); }
+.ph span { flex: 1; }
+.ph em { font-style: normal; background: var(--leaf); padding: 4px 10px; border-radius: 6px; }
+.ph button { min-height: 34px; padding: 4px 10px; background: none; color: #fff; border-color: #fff; }
+.ph button:hover { background: #ffffff22 !important; }
+.pb { overflow: auto; padding: 14px 16px 24px; flex: 1; }
+.main h3 { font-size: 21px; margin: 16px 0 6px; }
+.next { width: 100%; font-size: 18px; min-height: 52px; }
+.lead { margin: 4px 0 10px; line-height: 1.45; }
+.warn, .hint { background: #fff3bf; border: 2px solid #b08900; border-radius: 8px; padding: 8px 12px; margin: 10px 0; line-height: 1.4; }
+.hint ul { margin: 4px 0 0; padding-left: 18px; }
+.cash { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.cash th { text-align: left; font-size: 13px; color: var(--soft); padding: 4px 6px; }
+.cash td { padding: 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.cash td:first-child { font-weight: 600; }
+.cash td:nth-child(2) { white-space: nowrap; }
+.cash .bd { font-size: 12px; }
+.nt { white-space: nowrap; margin-right: 6px; }
+.cash i { color: var(--soft); }
+.oh, .or { display: grid; grid-template-columns: minmax(0, 1.25fr) 66px 92px minmax(0, 1fr); gap: 8px; align-items: center; }
+.oh { font-size: 13px; color: var(--soft); padding-bottom: 2px; }
+.or { padding: 4px 0; border-top: 1px solid var(--line); min-height: 50px; }
+.aud .or { grid-template-columns: minmax(0, 1fr) 120px 30px; }
+.who { font-weight: 600; overflow-wrap: anywhere; }
+.who .bd { font-size: 12px; }
+.or input { width: 100%; padding: 8px; font: 700 19px var(--sign); border: 2px solid var(--line); border-radius: 8px; text-align: right; }
+.or input:focus { border-color: var(--leaf); }
+.mask input { color: transparent !important; caret-color: var(--ink); }
+.mask input::selection { background: transparent; color: transparent; }
+/* Zawsze trzy kropki, żeby nie było widać nawet liczby cyfr. */
+.mask input:not(:placeholder-shown) { background: radial-gradient(circle, var(--ink) 0 3.5px, transparent 4.2px) right 30px center / 13px 13px no-repeat, radial-gradient(circle, var(--ink) 0 3.5px, transparent 4.2px) right 17px center / 13px 13px no-repeat, radial-gradient(circle, var(--ink) 0 3.5px, transparent 4.2px) right 4px center / 13px 13px no-repeat, #fff; }
+.st { font-size: 13px; line-height: 1.25; }
+.st.ok { color: var(--leaf); font-weight: 700; }
+.st.bad { color: #a61e1e; font-weight: 600; }
+.ck { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.ck input { width: 18px; height: 18px; accent-color: var(--leaf); }
+.side { margin-top: 20px; padding-top: 14px; border-top: 2px solid var(--line); display: grid; gap: 14px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button, .row button { font-size: 14px; padding: 5px 10px; min-height: 36px; }
+details { border: 2px solid var(--line); border-radius: 8px; padding: 0 12px; }
+summary { cursor: pointer; font-weight: 600; padding: 9px 0; }
+.mini { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
+.mini label, .fld { display: grid; gap: 4px; font-size: 13.5px; }
+.mini input, .mini select, .fld select { padding: 7px 8px; border: 2px solid var(--line); border-radius: 8px; background: #fff; width: 100%; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+[aria-pressed="true"] { border-color: var(--leaf); box-shadow: inset 0 0 0 1px var(--leaf); }
+.two #panel { width: 100%; border: 0; box-shadow: none; animation: none; }
+.two .pb { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 36px; padding: 20px max(24px, calc(50vw - 600px)); align-content: start; font-size: 16px; }
+.two .side { margin: 0; padding: 0; border: 0; align-content: start; }
+
+#toast { position: fixed; z-index: 90; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 17px; max-width: min(640px, 92vw); }
+dialog { border: 3px solid var(--ink); border-radius: 14px; padding: 22px; max-width: 480px; font-size: 16px; color: var(--ink); }
+dialog::backdrop { background: #14213d99; }
+dialog h2 { font-size: 24px; }
+dialog .btns { margin-top: 16px; }
+
+@media (max-width: 1000px) { .scg, .stps, .names { grid-template-columns: 1fr 1fr; } .plan, .help .cols, .two .pb { grid-template-columns: minmax(0, 1fr); } .prev { position: static; max-height: 60vh; } }
+@media (max-width: 640px) { .scg, .stps, .names { grid-template-columns: minmax(0, 1fr); } .hello { grid-template-columns: 72px 1fr; } .hello svg { width: 72px; } .top nav { display: flex; flex-wrap: wrap; justify-content: flex-end; } .top button { padding: 6px 8px; font-size: 14px; } }
+
+</style>
+<style>
+/* CappySimCoin – rzutnik. Wszystko w rem: 1rem = 16 px przy 1280 × 720 i rośnie razem z ekranem. Liczby mają co najmniej 1.75rem (28 px), cena 8rem (128 px). */
+#stage { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: linear-gradient(#bfe2ec, #e2f3f2 62%, #9ccb7d 62%, #7fb85f); overflow: hidden; transition: background 1s; }
+#stage.dry { background: linear-gradient(#ffd98a, #fff0c9 62%, #d9b36c 62%, #c1945a); }
+.awn { display: flex; align-items: center; gap: 1.4rem; background: var(--leaf); color: #fff; padding: .45rem 1.2rem; position: relative; z-index: 26; }
+.awn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: .9rem; background: repeating-linear-gradient(90deg, var(--carrot) 0 2.5rem, #fff 2.5rem 5rem); border-radius: 0 0 .6rem .6rem; box-shadow: 0 .25rem 0 #14213d22; }
+.brand { font: 700 1.25rem var(--sign); display: flex; align-items: center; gap: .4rem; }
+.yr { font: 400 1.4rem var(--sign); white-space: nowrap; }
+.yr b { font-size: 1.9rem; }
+.phs { display: flex; gap: .3rem; list-style: none; margin: 0 auto; padding: 0; font: 600 1.15rem var(--sign); }
+.phs li { padding: .3rem .8rem; border-radius: 2rem; opacity: .75; transition: background .3s; }
+.phs .on { background: var(--wheat); color: var(--ink); opacity: 1; }
+.dock { display: flex; gap: .4rem; }
+.dock button { font-size: 1rem; min-height: 2.4rem; padding: .2rem .7rem; border-color: #fff; background: none; color: #fff; }
+.dock .go { background: var(--carrot); }
+.dock button:hover { background: var(--leaf2) !important; }
+.market { display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); gap: 1.4rem; padding: 1.7rem 1.4rem .6rem; min-height: 0; }
+.stall { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; justify-items: center; }
+.sign { background: var(--ink); color: #fff; border-radius: 1rem; padding: .6rem 1.5rem .7rem; text-align: center; box-shadow: 0 .4rem 0 #0b1327, 0 0 0 .25rem var(--wheat); min-width: 21rem; position: relative; }
+.sign h2 { font-size: 1.3rem; font-weight: 600; }
+.flaps { display: flex; gap: .3rem; justify-content: center; align-items: flex-end; margin: .35rem 0; }
+.fl { font: 700 8rem/1 var(--sign); background: linear-gradient(#26375e 49.4%, #0b1327 49.4% 50.6%, #1c2a4a 50.6%); color: #ffd43b; border-radius: .5rem; width: 5rem; height: 8.2rem; display: grid; place-items: center; overflow: hidden; }
+.fl i { font-style: normal; display: block; }
+.fl.sep { background: none; width: 1.6rem; }
+.fl .t { animation: flap .065s linear; }
+.fl.set { animation: thud .3s; }
+@keyframes flap { from { transform: rotateX(80deg); } }
+@keyframes thud { 40% { transform: scale(1.1); } }
+.u { font: 700 2.2rem var(--sign); margin: 0 0 .4rem .4rem; }
+.chg { margin: 0; font: 600 1.75rem/1.15 var(--sign); min-height: 2rem; }
+.chg.soft { font-size: 1.25rem; min-height: 0; } .chg.up { color: #ffb38a; } .chg.down { color: #a5e3dc; }
+.shake { animation: shake .35s infinite; }
+@keyframes shake { 25% { transform: rotate(.8deg) translateY(-2px); } 75% { transform: rotate(-.8deg) translateY(2px); } }
+.shop { position: relative; width: 100%; min-height: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; }
+.booth { max-width: 31rem; align-self: center; width: 100%; height: 100%; min-height: 0; flex: 1 1 0; overflow: visible; }
+.lbl { width: 100%; max-width: 31rem; align-self: center; display: flex; justify-content: space-between; background: var(--leaf); color: #fff; font: 700 1.75rem/1.25 var(--sign); padding: 0 .9rem; white-space: nowrap; }
+.kapi { animation: none; }
+.kapi .kh { transform-origin: 50px 90px; animation: nod 5s ease-in-out infinite; }
+@keyframes nod { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(-4deg); } 90% { transform: rotate(3deg); } }
+.eyes { transform-origin: 50px 40px; animation: blink 6s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+.say { margin: .35rem 0 0; background: #fff; border-radius: .7rem; padding: .4rem 1rem; font-size: 1.25rem; line-height: 1.3; align-self: center; text-align: center; position: relative; }
+.say b { font: 700 1.75rem/1 var(--sign); }
+.board { background: #fff; border-radius: 1rem; box-shadow: 0 .3rem 0 #14213d22; min-height: 0; padding: .7rem 1rem; display: flex; flex-direction: column; overflow: hidden; }
+.stats { display: grid; grid-auto-flow: column; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--line); padding-bottom: .4rem; }
+.stats span { display: block; font-size: 1.05rem; color: var(--soft); }
+.stats b { font: 700 2.1rem/1.1 var(--sign); }
+.plot { flex: 1; min-height: 0; position: relative; margin-top: .4rem; }
+.plot .chart { position: absolute; inset: 0; }
+.draw .ln { stroke-dasharray: 1; animation: draw 1.3s ease-out; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.empty { font-size: 1.4rem; color: var(--soft); max-width: 26ch; margin: 3rem auto; text-align: center; line-height: 1.4; }
+.tip { position: absolute; z-index: 5; background: var(--ink); color: #fff; border-radius: .5rem; padding: .5rem .8rem; font-size: 1.1rem; pointer-events: none; display: grid; gap: .1rem; white-space: nowrap; }
+.desk { border-collapse: collapse; width: 100%; height: 100%; font: 400 1.75rem/1.1 var(--sign); }
+.desk caption { font: 700 1.5rem var(--sign); text-align: left; padding-bottom: .2rem; }
+.desk thead td { font: 400 1rem var(--text); color: var(--soft); padding: 0 .4rem; }
+.desk tbody th, .desk tbody td { border-top: 1px solid var(--line); padding: 0 .4rem; text-align: left; vertical-align: middle; }
+.desk th { font-size: 1.15rem; font-weight: 600; white-space: nowrap; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+.tight .nts, .tight thead td:last-child { display: none; } .desk small { font: 400 1.1rem var(--text); color: var(--soft); margin-left: 1rem; }
+.desk th span:last-child { margin-left: .5rem; }
+.desk .bd { font-size: 1.75rem; width: 1.3em; height: 1.3em; vertical-align: middle; }
+.desk .amt { font-weight: 700; white-space: nowrap; }
+.desk .q { white-space: nowrap; }
+.desk .nts { letter-spacing: -.01em; }
+.desk em { font-style: normal; white-space: nowrap; } .desk .none { font-size: 1.25rem; color: var(--soft); }
+.desk .nt { margin-right: .35rem; }
+.desk.n7, .desk.n8 { line-height: 1; }
+[data-board="wages"] .market, [data-board="settle"] .market { grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); }
+.rows tbody tr { animation: rowin .4s backwards; }
+.rows tr:nth-child(2) { animation-delay: .08s; } .rows tr:nth-child(3) { animation-delay: .16s; } .rows tr:nth-child(4) { animation-delay: .24s; } .rows tr:nth-child(5) { animation-delay: .32s; } .rows tr:nth-child(6) { animation-delay: .4s; } .rows tr:nth-child(7) { animation-delay: .48s; } .rows tr:nth-child(8) { animation-delay: .56s; }
+@keyframes rowin { from { opacity: 0; transform: translateX(2rem); } }
+
+.tiles { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .6rem; padding: 2.2rem 1rem .9rem; position: relative; z-index: 21; }
+.tile { background: #fff; border-radius: .8rem; border-top: .45rem solid var(--g); padding: 1.1rem .5rem .5rem; text-align: center; position: relative; box-shadow: 0 .3rem 0 #14213d22; transition: transform .3s; min-width: 0; }
+.face { position: absolute; width: 4.2rem; left: 50%; margin-left: -2.1rem; top: -3.4rem; }
+.tile h3 { font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 1.6rem; }
+.tile h3 span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile > .bd { position: absolute; left: -.2rem; top: -1.5rem; font-size: 1.75rem; width: 1.25em; height: 1.25em; border: 2px solid #fff; }
+.tile p { margin: 0; font: 700 1.75rem/1.2 var(--sign); white-space: nowrap; }
+.tile .cash { font-size: 2.1rem; } .tile .cash.long { font-size: 1.75rem; line-height: 1.44; }
+.tile .real { font-weight: 400; }
+.tile .au { font-size: 1.75rem; white-space: normal; line-height: 1; padding: .1rem 0; }
+.au.ok { color: var(--leaf); } .au.no { color: #a61e1e; }
+.pts { display: flex; justify-content: center; gap: .9rem; }
+.pts .ic { margin-right: .15rem; }
+.env { position: absolute; right: .1rem; top: -2.6rem; width: 2.9rem; display: grid; justify-items: center; animation: drop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.env svg { display: block; } .env em { font: 600 .85rem var(--sign); background: var(--ink); color: #fff; border-radius: .3rem; padding: 0 .25rem; margin-top: -.3rem; }
+.env.gone { opacity: 0; transition: opacity .3s .2s; }
+@keyframes drop { from { transform: translateY(-3rem) rotate(20deg); opacity: 0; } }
+.bump { animation: bump .5s; } @keyframes bump { 40% { transform: translateY(-.8rem) scale(1.04); } }
+.chew .face { animation: chew .3s 4; } @keyframes chew { 50% { transform: scaleY(.9) translateY(.2rem); } }
+.tile.sad { animation: sadx .5s 2; } @keyframes sadx { 25% { transform: translateX(-.4rem); } 75% { transform: translateX(.4rem); } }
+.pop { position: absolute; left: 50%; top: 1rem; font: 700 2.6rem var(--sign); animation: pop 1.5s forwards; pointer-events: none; text-shadow: 0 0 .4rem #fff, 0 0 .4rem #fff; z-index: 4; }
+.pop.p { color: var(--leaf); } .pop.m { color: #a61e1e; } .pop.c { color: var(--carrot); }
+@keyframes pop { 0% { transform: translate(-50%, 0) scale(.4); opacity: 0; } 25% { transform: translate(-50%, -2.5rem) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -5rem); opacity: 0; } }
+.fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.fly { position: absolute; left: 0; top: 0; } .fly svg { width: 100%; height: auto; display: block; }
+
+.ov { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 5rem 2rem 13.5rem; background: #0f5c4dee; }
+.card { background: #fff; border-radius: 1.4rem; padding: 1.6rem; display: grid; grid-template-columns: 27rem 1fr; gap: 1.8rem; align-items: center; width: min(66rem, 92vw); box-shadow: 0 .6rem 0 #0006; }
+.card h2 { font-size: 3rem; } .card p { font-size: 1.75rem; line-height: 1.3; margin: .6rem 0 0; } .card .big { font: 700 2.6rem var(--sign); color: var(--ink); }
+.ser { background: var(--s); color: var(--ink); border: 2px solid var(--i); border-radius: .5rem; padding: 0 .6rem; font-size: 1.9rem; white-space: nowrap; }
+.evart { width: 100%; display: block; }
+.flip { position: relative; perspective: 90rem; }
+.flip .card { transform: rotateY(180deg); opacity: 0; min-height: 21rem; }
+.flip .back { position: absolute; inset: 0; margin: auto; width: 17rem; height: 23rem; border-radius: 1.4rem; background: repeating-linear-gradient(45deg, var(--carrot) 0 1.2rem, #bf3f0c 1.2rem 2.4rem); border: .6rem solid #fff; display: grid; place-items: center; align-content: center; box-shadow: 0 .6rem 0 #0006; animation: hover 2.4s ease-in-out infinite; }
+.back svg { width: 9rem; } .back b { font: 700 5rem/1 var(--sign); color: #fff; }
+@keyframes hover { 50% { transform: translateY(-.8rem) rotate(1.5deg); } }
+.flip.open .card { transform: none; opacity: 1; animation: open .8s cubic-bezier(.3, 1.3, .5, 1); }
+.flip.open .back { opacity: 0; animation: shut .3s; }
+@keyframes open { 0% { transform: rotateY(90deg) scale(.6); opacity: 0; } 30% { opacity: 1; } }
+@keyframes shut { from { opacity: 1; } to { transform: rotateY(-90deg); } }
+.audit .card { grid-template-columns: 11rem 1fr; }
+
+.sum { position: absolute; inset: 3.4rem 0 0; z-index: 25; background: var(--sky2); padding: 2rem 2rem 1rem; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .8rem; overflow: hidden; }
+.sh { display: flex; align-items: center; gap: 1.2rem; }
+[data-phase="done"] .phs { visibility: hidden; }
+.sh h2 { font-size: 2.2rem; } .sh p { margin: 0; font-size: 1.3rem; }
+.sh nav { margin-left: auto; display: flex; gap: .4rem; }
+.sh nav button { font: 600 1.15rem var(--sign); min-height: 2.6rem; padding: .2rem 1rem; }
+.sh nav [aria-selected="true"] { background: var(--leaf); color: #fff; border-color: var(--leaf2); }
+.sb { min-height: 0; display: flex; flex-direction: column; }
+.rank { border-collapse: separate; border-spacing: 0 .35rem; font: 400 1.75rem/1.1 var(--sign); flex: 1; min-height: 0; }
+.rank thead td { font: 400 1.1rem var(--text); color: var(--soft); text-align: right; padding: 0 1rem; } .rank thead td:nth-child(2) { text-align: left; }
+.rank tbody tr > * { background: #fff; padding: .1rem 1rem; text-align: right; } .rank tbody th { text-align: left; font-size: 1.6rem; }
+.rank th span { margin-left: .6rem; vertical-align: middle; } .rank .bd { margin: 0; font-size: 1.75rem; width: 1.3em; height: 1.3em; } .rank small { color: var(--soft); font-size: 1.75rem; margin-left: .5rem; }
+.rank tr > :first-child { border-radius: .7rem 0 0 .7rem; } .rank tr > :last-child { border-radius: 0 .7rem .7rem 0; } .rank .tot { font-weight: 700; font-size: 2.2rem; } .rank .pl { font-weight: 700; width: 4rem; }
+.rank .win > * { background: #ffe9a8; } .hat { width: 2.8rem; margin: -1rem 0 -.6rem .6rem; vertical-align: middle; }
+.how { font-size: 1.15rem; margin: .3rem 0 0; }
+.in .rank tbody tr { animation: rise .6s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--i) * .28s); }
+@keyframes rise { from { transform: translateY(6rem); opacity: 0; } }
+.sb.t-chart { background: #fff; border-radius: 1rem; padding: 1rem 1.2rem; } .fact { font-size: 1.5rem; margin: 0; } .fact b { font-size: 1.75rem; font-family: var(--sign); }
+.share h3 { font-size: 1.3rem; margin: .3rem 0; } .bar { display: flex; gap: 2px; height: 2.4rem; } .bar i { min-width: 3px; } .share ul { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .1rem 1.6rem; font-size: 1.2rem; } .share li svg { width: 1.4rem; vertical-align: -.25rem; margin-right: .4rem; } .share li b { font: 700 1.75rem var(--sign); }
+.qs { margin: auto 0; padding: 0; list-style: none; counter-reset: q; display: grid; gap: 1rem; } .qs li { counter-increment: q; background: #fff; border-radius: 1rem; padding: 1rem 1.4rem; font-size: 1.9rem; line-height: 1.3; display: grid; grid-template-columns: 3rem 1fr; } .qs li::before { content: counter(q); font: 700 2.6rem/1 var(--sign); color: var(--carrot); }
+.in .qs li { animation: rowin .5s backwards; animation-delay: calc(var(--i) * .15s); }
+.past { margin: auto; display: grid; grid-template-columns: 15rem 1fr; gap: 2.5rem; align-items: center; background: #fff; border-radius: 1.4rem; padding: 2rem 2.5rem; max-width: 70rem; } .past h3 { font-size: 3rem; } .past p { font-size: 1.85rem; line-height: 1.45; margin: .8rem 0 0; }
+.conf { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .conf svg { position: absolute; top: -4rem; width: 2.2rem; animation: fall 3.4s linear forwards; } @keyframes fall { to { transform: translateY(125vh) rotate(var(--r)); } }
+
+.is-proj .dock { display: none; }
+#waiting { position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; justify-items: center; background: var(--sky); text-align: center; } #waiting svg { width: 14rem; } #waiting h1 { font-size: 4rem; } #waiting p { font-size: 1.5rem; }
+.calm *, .calm *::before { animation: none !important; transition: none !important; }
+@media (max-width: 900px) { #stage { position: relative; min-height: 100vh; overflow: auto; } .market { grid-template-columns: minmax(0, 1fr) !important; } .phs { display: none; } .board { min-height: 24rem; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 3.6rem; } .shop { height: 13rem; } .ov { padding-bottom: 2rem; position: fixed; z-index: 22; } .card { grid-template-columns: 1fr; } }
+/* Niski laptop bez pełnego ekranu: stragan byłby miniaturą, więc zostają same liczby. */
+@media (min-width: 901px) and (max-height: 690px) { .booth { visibility: hidden; } }
+
+</style>
+<style>
+/* Arkusze A4. Te same reguły służą podglądowi i wydrukowi. */
+.sheet { position: relative; width: 210mm; height: 297mm; background: #fff; color: #1b1b1b; overflow: hidden; font-family: Arial, "Segoe UI", sans-serif; }
+.pc { position: absolute; overflow: hidden; }
+.pc > svg { display: block; width: 100%; height: 100%; }
+.cuts { position: absolute; inset: 0; width: 210mm; height: 297mm; pointer-events: none; }
+.cuts path { stroke: #000; stroke-width: .25; stroke-dasharray: 3 2; fill: none; }
+.foot { position: absolute; left: 10mm; right: 10mm; bottom: 9mm; font-size: 9pt; text-align: center; color: #333; }
+.ord, .evc { box-sizing: border-box; height: 100%; padding: 11mm 10mm; display: flex; flex-direction: column; gap: 6mm; }
+.sheet header { display: flex; align-items: center; gap: 4mm; }
+.sheet header > div { flex: 1; min-width: 0; }
+.sheet header b { display: block; font-size: 17pt; line-height: 1.1; overflow-wrap: anywhere; }
+.sheet header span { font-size: 11pt; }
+.ord p { margin: 0; font-size: 15pt; line-height: 1.9; }
+.ord i { display: inline-block; width: 26mm; height: 11mm; border: .4mm solid #000; border-radius: 2mm; vertical-align: middle; background: #fff; }
+.sheet small { margin-top: auto; font-size: 9.5pt; line-height: 1.35; }
+.hh { box-sizing: border-box; height: 100%; padding: 9mm 12mm 10mm; display: flex; flex-direction: column; gap: 3mm; }
+.hh table { width: 100%; border-collapse: collapse; flex: 1; }
+.hh th, .hh td { border: .3mm solid #000; padding: 1mm 2mm; font-size: 10pt; text-align: center; }
+.hh td:first-child { font-weight: 700; font-size: 13pt; width: 16mm; }
+.evc { gap: 4mm; }
+.evc > span { font-size: 10pt; }
+.evc > b { font-size: 19pt; line-height: 1.1; }
+.evc > p { margin: 0; font-size: 12.5pt; line-height: 1.4; }
+.evc .evart { width: 85mm; height: 51mm; display: block; }
+#print { display: none; }
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { margin: 0; padding: 0; background: #fff !important; min-height: 0 !important; height: auto !important; overflow: visible !important; }
+  body.printing > :not(#print):not(svg) { display: none !important; }
+  body.printing #print { display: block; }
+  .sheet { break-after: page; break-inside: avoid; }
+  .sheet:last-child { break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+</style>
+</head>
+<body>
+<div id="home"></div>
+<div id="stage" hidden></div>
+<aside id="panel" hidden></aside>
+<div id="waiting" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="print" aria-hidden="true"></div>
+<script>
+/* CappySimCoin – język i drobne formaty. L('po polsku', 'in English'). */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {};
+let lang = 'pl';
+const L = (pl, en) => lang === 'pl' ? pl : en;
+const pick = pair => pair[lang === 'pl' ? 0 : 1];
+const nf = (n, d = 0) => Number(n).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: Math.abs(n) >= 10000 || lang !== 'pl' }).replace(/\s/g, '\u00a0');
+/** Odmiana: 1 marchewka, 2 marchewki, 5 marchewek. */
+const form = (n, one, few, many) => { const a = Math.abs(n); return a === 1 ? one : a % 10 >= 2 && a % 10 <= 4 && !(a % 100 >= 12 && a % 100 <= 14) ? few : many; };
+const count = (n, pl, en) => nf(n) + ' ' + (lang === 'pl' ? form(n, ...pl) : n === 1 ? en[0] : en[1]);
+const carrots = n => count(n, ['marchewka', 'marchewki', 'marchewek'], ['carrot', 'carrots']);
+const kb = n => nf(n) + '\u00a0KB';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const NAMES = [['Błotniaki', 'Mudpies'], ['Trzcinki', 'Reeds'], ['Mandarynki', 'Tangerines'], ['Pluski', 'Splashers'], ['Drzemki', 'Nappers'], ['Chrupki', 'Munchers'], ['Szuwarki', 'Rushes'], ['Bąbelki', 'Bubbles']];
+Object.assign(C, { L, pick, nf, count, carrots, kb, esc, NAMES, getLang: () => lang, setLang: l => { lang = l === 'en' ? 'en' : 'pl'; } });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – banknoty: rozkład kwot, płacenie z wydawaniem reszty, wymiana w banku.
+   Zbiór banknotów to obiekt nominał → liczba sztuk, np. {20: 2, 5: 1}. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {};
+const BASE = [1, 5, 10, 20, 50, 100], BIG = [500, 1000, 10000];
+
+const desc = notes => Object.keys(notes).map(Number).filter(d => notes[d] > 0).sort((a, b) => b - a);
+const value = notes => Object.keys(notes).reduce((s, d) => s + d * notes[d], 0);
+const pieces = notes => Object.values(notes).reduce((s, n) => s + n, 0);
+const add = (to, notes, sign = 1) => { for (const d of Object.keys(notes)) { const n = (to[d] || 0) + sign * notes[d]; if (n) to[d] = n; else delete to[d]; } return to; };
+
+/** Najmniej banknotów na daną kwotę, bez ograniczenia zapasu. */
+function greedy(amount, denoms) {
+  const out = {};
+  for (const d of [...denoms].sort((a, b) => b - a)) { const n = Math.floor(amount / d); if (n) { out[d] = n; amount -= n * d; } }
+  return out;
+}
+
+/** Paczka „z drobnymi”: tak dzieli kwotę, żeby dało się nią płacić. Nie schodzi poniżej nominału min. */
+function pack(amount, denoms, min = 1) {
+  const out = {}, ds = [...denoms].sort((a, b) => b - a), put = (d, n) => { if (n) out[d] = (out[d] || 0) + n; };
+  let rem = amount;
+  for (const d of ds) {
+    if (d > 1 && d > amount * .4) continue;
+    let n = Math.floor(rem / d);
+    if (n > 1 && n * d === rem && d > Math.max(1, min)) n--;
+    put(d, n); rem -= n * d;
+  }
+  return out;
+}
+
+/** Dokładna kwota z posiadanych banknotów (z nawrotami) albo null. Zwykle największe najpierw; small = najpierw drobne, żeby wracały do kasy. */
+function exact(notes, amount, small) {
+  const ds = small ? desc(notes).reverse() : desc(notes), rest = [], dead = new Set(); let s = 0;
+  for (let i = ds.length - 1; i >= 0; i--) { s += ds[i] * notes[ds[i]]; rest[i] = s; }
+  const go = (i, a) => {
+    if (a === 0) return {};
+    if (i >= ds.length || rest[i] < a || dead.has(i + ':' + a)) return null;
+    const d = ds[i];
+    for (let n = Math.min(notes[d], Math.floor(a / d)); n >= 0; n--) { const r = go(i + 1, a - n * d); if (r) { if (n) r[d] = n; return r; } }
+    dead.add(i + ':' + a); return null;
+  };
+  return go(0, amount);
+}
+
+/** Zachłannie z posiadanych banknotów; short = kwota, której zabrakło, extra = najmniejszy wolny banknot większy od niej. */
+function upTo(notes, amount) {
+  const take = {}; let short = amount;
+  for (const d of desc(notes)) { const n = Math.min(notes[d], Math.floor(short / d)); if (n) { take[d] = n; short -= n * d; } }
+  const extra = desc(notes).reverse().find(d => d > short && notes[d] > (take[d] || 0));
+  return { take, short, extra };
+}
+
+/** Wydaje kwotę z zapasu `from`. Gdy brakuje drobnych, rozmienia jeden banknot w banku (bank.swap). Zmienia `from`. */
+function give(from, amount, denoms, bank) {
+  let g = exact(from, amount), swap = null;
+  if (!g) {
+    const u = upTo(from, amount), d = u.extra;
+    if (!d) throw new Error('money: brak pokrycia ' + amount + ' w ' + JSON.stringify(from));
+    const lower = denoms.filter(x => x < d), into = add(greedy(u.short, lower), greedy(d - u.short, lower));
+    bank.swap({ [d]: 1 }, into); add(from, { [d]: 1 }, -1); add(from, into);
+    swap = { give: { [d]: 1 }, get: into };
+    g = add(u.take, greedy(u.short, lower));
+  }
+  add(from, g, -1);
+  return { notes: g, swap };
+}
+
+/** Kwota z równej części zapasu: tak, żeby każdej z `parts` osób starczyło podobnych banknotów. null, gdy się nie da. */
+const fair = (from, amount, parts) => exact(Object.fromEntries(Object.entries(from).map(([d, n]) => [d, Math.floor(n / parts)])), amount);
+
+/** Grupa płaci farmie: dokładnie albo z resztą. Zmienia oba zapasy. */
+function pay(from, till, amount, denoms, bank) {
+  if (!amount) return { notes: {}, change: {}, swap: null };
+  const g = exact(from, amount, true);
+  if (g) { add(from, g, -1); add(till, g); return { notes: g, change: {}, swap: null }; }
+  const u = upTo(from, amount), notes = add(u.take, { [u.extra]: 1 });
+  add(from, notes, -1); add(till, notes);
+  const c = give(till, u.extra - u.short, denoms, bank);
+  add(from, c.notes);
+  return { notes, change: c.notes, swap: c.swap };
+}
+
+C.money = { BASE, BIG, desc, value, pieces, add, greedy, pack, exact, fair, give, pay };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – rozliczenie rynku jedną ceną. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {};
+
+/** Liczby losowe z ziarna, żeby cofnięcie i powtórzenie rundy dawało ten sam wynik. */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/** Podział `units` sztuk proporcjonalnie do zamówień, metodą największych reszt. Równe reszty rozstrzyga los z ziarna. */
+function share(tier, units, rand) {
+  const want = tier.reduce((s, o) => s + o.qty, 0);
+  const rows = tier.map(o => { const x = units * o.qty / want, n = Math.floor(x + 1e-9); return { o, n, r: x - n, k: rand() }; });
+  let left = units - rows.reduce((s, r) => s + r.n, 0);
+  [...rows].sort((a, b) => Math.abs(b.r - a.r) > 1e-9 ? b.r - a.r : a.k - b.k).forEach(r => { if (left > 0 && r.n < r.o.qty) { r.n++; left--; } });
+  return rows;
+}
+
+/** orders: [{groupId, qty, maxPrice}], supply: Q → {price, sold, fills, demand}. Cena to najniższa cena maks. wśród tych, którzy coś dostali. */
+function clear(orders, supply, seed) {
+  const rand = rng(seed), live = orders.filter(o => o.qty > 0 && o.maxPrice >= 1).sort((a, b) => b.maxPrice - a.maxPrice || a.groupId - b.groupId);
+  const got = {}; let left = supply, price = null;
+  for (let i = 0; i < live.length && left > 0;) {
+    const p = live[i].maxPrice, tier = []; while (i < live.length && live[i].maxPrice === p) tier.push(live[i++]);
+    const want = tier.reduce((s, o) => s + o.qty, 0);
+    if (want <= left) tier.forEach(o => { got[o.groupId] = o.qty; }); else share(tier, left, rand).forEach(r => { got[r.o.groupId] = r.n; });
+    left -= Math.min(want, left); price = p;
+  }
+  const fills = orders.map(o => ({ groupId: o.groupId, qty: got[o.groupId] || 0, paid: (got[o.groupId] || 0) * (price || 0) }));
+  return { price, sold: supply - left, demand: live.reduce((s, o) => s + o.qty, 0), fills };
+}
+
+C.market = { rng, clear };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – 6 scenariuszy. Teksty: [polski, English].
+   Wydarzenie z rundy r działa po jej rozliczeniu, więc ceny reagują w rundzie r + 1.
+   Po ostatniej rundzie nic się nie dzieje, bo nikt nie mógłby już na to zareagować. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {};
+const print = (round, series, pct, to, card) => ({ round, type: 'PRINT_MONEY', series, pct, to, card });
+const LETTERS = 'BCDEFGHIJ';
+
+const LIST = [
+  {
+    id: 'stable', icon: 'scale', title: ['Stabilny rynek', 'Steady market'], sub: ['Bez dodruku. Punkt odniesienia dla innych gier.', 'No new money. The baseline for the other games.'],
+    teaches: ['Ceny ustalają się same.', 'Prices settle by themselves.'], events: () => [],
+    questions: [
+      ['Kto ustalił cenę marchewki: farma, nauczyciel czy wy?', 'Who set the price of a carrot: the farm, the teacher or you?'],
+      ['Dlaczego cena po kilku rundach przestała mocno się zmieniać?', 'Why did the price stop moving much after a few rounds?'],
+      ['Co by się stało, gdyby każda grupa dostała nagle dwa razy więcej pieniędzy?', 'What would happen if every group suddenly got twice as much money?'],
+      ['Co poza ilością pieniędzy może podnieść ceny?', 'What else, apart from the amount of money, can push prices up?']],
+    history: null
+  },
+  {
+    id: 'helicopter', icon: 'heli', title: ['Pieniądze z helikoptera', 'Helicopter money'], sub: ['Po rundzie 3 wszyscy dostają po równo nowe banknoty: +50%.', 'After round 3 everyone gets an equal share of new notes: +50%.'],
+    teaches: ['Wszyscy mają więcej, a nikt nie jest bogatszy.', 'Everyone has more, yet nobody is richer.'],
+    events: n => [print(n < 6 ? 2 : 3, 'B', 50, 'all', { title: ['Helikopter nad osadą', 'Helicopter over the village'], text: ['Z nieba spadają nowe banknoty. Każda grupa dostaje tyle samo. Marchewek na farmie jest tyle, co wcześniej.', 'New notes fall from the sky. Every group gets the same amount. The farm still grows as many carrots as before.'] })],
+    questions: [
+      ['Każda grupa dostała pieniądze. Czy klasa zjadła przez to więcej marchewek?', 'Every group got money. Did the class eat more carrots because of it?'],
+      ['O ile wzrosła ilość pieniądza, a o ile cena? Porównajcie linie na wykresie.', 'How much did the amount of money grow, and how much did the price? Compare the lines on the chart.'],
+      ['Kto stracił bardziej: ktoś, kto oszczędzał, czy ktoś, kto kupił marchewki na zapas?', 'Who lost more: someone who saved money or someone who stocked up on carrots?'],
+      ['Czy ceny rosną tylko z powodu dodruku? Podajcie inne przyczyny.', 'Do prices rise only because money is printed? Name other causes.']],
+    history: { title: ['Skąd ten helikopter?', 'Why a helicopter?'], text: ['Obraz helikoptera zrzucającego pieniądze wymyślił ekonomista Milton Friedman w eseju z 1969 r. To eksperyment myślowy, a nie opis prawdziwego zdarzenia.', 'The image of a helicopter dropping money comes from a 1969 essay by the economist Milton Friedman. It is a thought experiment, not a real event.'] }
+  },
+  {
+    id: 'pride', icon: 'statue', title: ['Duma kapibar', 'Capybara pride'], sub: ['Po rundach 3 i 5 jedna grupa dostaje nowe pieniądze na budowę pomnika: po +40%.', 'After rounds 3 and 5 one group gets new money to build a statue: +40% each time.'],
+    teaches: ['Kto pierwszy dostaje nowe pieniądze, ten zyskuje.', 'Whoever gets the new money first comes out ahead.'], pick: true,
+    events: n => (n < 6 ? [2, 3] : [3, 5]).map((r, i) => print(r, LETTERS[i], 40, 'one', { title: i ? ['Pomnik potrzebuje cokołu', 'The statue needs a plinth'] : ['Osada stawia pomnik', 'The village builds a statue'], text: ['Bank drukuje pieniądze na wielką kapibarę z kamienia. Całą kwotę dostaje jedna grupa: budowniczowie.', 'The bank prints money for a giant stone capybara. One group, the builders, gets all of it.'] })),
+    questions: [
+      ['Co kupiła grupa, która pierwsza dostała nowe pieniądze? Po jakiej cenie?', 'What did the group that got the new money first buy? At what price?'],
+      ['Kiedy wyższe ceny odczuły pozostałe grupy? Czy ich pensje wzrosły w tym samym momencie?', 'When did the other groups feel the higher prices? Did their wages rise at the same moment?'],
+      ['Czy to uczciwe, że nikt nikomu nic nie zabrał, a część grup ma mniej marchewek?', 'Nobody took anything from anyone, yet some groups have fewer carrots. Is that fair?'],
+      ['Jak inaczej osada mogłaby zapłacić za pomnik? Kto by wtedy zapłacił?', 'How else could the village pay for the statue? Who would pay then?']],
+    history: { title: ['Efekt Cantillona', 'The Cantillon effect'], text: ['Richard Cantillon opisał to w XVIII wieku: nowe pieniądze nie podnoszą wszystkich cen naraz. Zyskują ci, którzy wydają je pierwsi, zanim ceny wzrosną. Jego „Esej o naturze handlu” ukazał się w 1755 r., już po śmierci autora.', 'Richard Cantillon described it in the 18th century: new money does not raise all prices at once. Those who spend it first, before prices go up, gain. His “Essay on the Nature of Trade” was published in 1755, after his death.'] }
+  },
+  {
+    id: 'hyper', icon: 'rocket', big: true, title: ['Hiperinflacja', 'Hyperinflation'], sub: ['Od rundy 3 bank co rundę podwaja ilość pieniądza.', 'From round 3 the bank doubles the money every round.'],
+    teaches: ['Pieniądz parzy w łapy: trzeba go wydać od razu.', 'Money burns in your paws: spend it at once.'],
+    events: n => { const a = n < 6 ? 2 : 3, out = [], T = [['Drukarnia rusza', 'The press starts up'], ['Drukarnia na dwie zmiany', 'The press runs double shifts'], ['Brakuje farby', 'Running out of ink'], ['Banknoty na taczkach', 'Notes by the wheelbarrow'], ['Drukarnia nie śpi', 'The press never sleeps']];
+      for (let r = a; r < n; r++) out.push(print(r, LETTERS[r - a], 100, 'all', { title: T[r - a], text: r === a ? ['Bank podwaja ilość pieniądza. Marchewek jest tyle samo.', 'The bank doubles the money. There are just as many carrots as before.'] : ['Bank znowu podwaja ilość pieniądza. Na banknotach są coraz większe liczby.', 'The bank doubles the money again. The numbers on the notes keep growing.'] })); return out; },
+    questions: [
+      ['Kiedy zaczęliście wydawać pieniądze od razu? Dlaczego?', 'When did you start spending your money at once? Why?'],
+      ['Ile marchewek kupilibyście dziś za kwotę startową?', 'How many carrots would your starting money buy today?'],
+      ['Komu hiperinflacja szkodzi najbardziej, a kto może na niej zyskać?', 'Who is hurt most by hyperinflation, and who might gain?'],
+      ['Dlaczego rząd miałby drukować tyle pieniędzy, skoro kończy się to tak źle?', 'Why would a government print so much money if it ends so badly?']],
+    history: { title: ['Niemcy, 1923', 'Germany, 1923'], text: ['Chleb, który w styczniu 1923 r. kosztował 250 marek, w listopadzie kosztował 201 miliardów. Za jednego dolara płacono 4,2 biliona marek. Państwo finansowało dodrukiem m.in. długi i skutki wojny oraz strajk w Zagłębiu Ruhry, a strajki i przestoje zmniejszały produkcję.', 'A loaf of bread that cost 250 marks in January 1923 cost 201 billion in November. One dollar was worth 4.2 trillion marks. The state printed money to cover, among other things, war debts and the strike in the Ruhr, while output fell.'] }
+  },
+  {
+    id: 'drought', icon: 'sun', title: ['Nieurodzaj', 'Bad harvest'], sub: ['W rundzie 4 i 5 rośnie tylko połowa marchewek. Bez dodruku.', 'In rounds 4 and 5 only half the carrots grow. No new money.'],
+    teaches: ['Ceny rosną także bez drukowania pieniędzy.', 'Prices can rise without printing money.'],
+    events: n => { const a = n < 6 ? 2 : 3, out = [{ round: a, type: 'SUPPLY_SHOCK', factor: .5, card: { title: ['Susza na polach', 'Drought in the fields'], text: ['Nie padało od tygodni. Farma zbierze tylko połowę marchewek. Pieniędzy jest tyle samo co wcześniej.', 'No rain for weeks. The farm will harvest only half the carrots. The amount of money has not changed.'] } }], back = a + (n < 6 ? 1 : 2);
+      if (back < n) out.push({ round: back, type: 'SUPPLY_SHOCK', factor: 1, card: { title: ['Wreszcie deszcz', 'Rain at last'], text: ['Popadało. Farma znowu zbierze tyle marchewek, co na początku.', 'It rained. The farm will harvest as many carrots as at the start again.'] } }); return out; },
+    questions: [
+      ['Nikt nie dodrukował pieniędzy. Dlaczego ceny wzrosły?', 'Nobody printed any money. Why did prices rise?'],
+      ['Co stało się z ceną, gdy wróciły dobre zbiory?', 'What happened to the price when the good harvest returned?'],
+      ['Czy dodruk pieniędzy pomógłby głodnym grupom?', 'Would printing money have helped the hungry groups?'],
+      ['Jakie prawdziwe towary drożeją, gdy zaczyna ich brakować?', 'Which real goods get more expensive when they run short?']],
+    history: { title: ['Ropa, 1973', 'Oil, 1973'], text: ['Pod koniec 1973 r. część krajów arabskich ograniczyła wydobycie i sprzedaż ropy. Jej cena wzrosła prawie czterokrotnie: z 2,90 dolara za baryłkę przed embargiem do 11,65 dolara w styczniu 1974 r.', 'In late 1973 a group of Arab countries cut oil production and sales. The price nearly quadrupled: from $2.90 a barrel before the embargo to $11.65 in January 1974.'] }
+  },
+  {
+    id: 'redenomination', icon: 'scissors', big: true, title: ['Denominacja', 'Redenomination'], sub: ['Szybka hiperinflacja, a potem wymiana: 100 starych KB na 1 nowy.', 'A quick hyperinflation, then a swap: 100 old KB for 1 new one.'],
+    teaches: ['Skreślenie zer nie zmienia wartości.', 'Crossing out zeros does not change value.'],
+    events: n => { const a = n < 6 ? 1 : 2, T = ['Dziesięć razy więcej pieniędzy', 'Ten times more money'];
+      return [print(a, 'B', 900, 'all', { title: ['Bank dopisuje zero', 'The bank adds a zero'], text: ['W osadzie jest teraz dziesięć razy więcej pieniędzy. Marchewek nie przybyło.', 'There is now ten times more money in the village. There are no extra carrots.'] }),
+        print(a + 1, 'C', 900, 'all', { title: ['I jeszcze jedno zero', 'And another zero'], text: ['Znowu dziesięć razy więcej pieniędzy. Portfele pękają w szwach.', 'Ten times more money again. Wallets are bursting.'] }),
+        { round: a + 2, type: 'REDENOMINATE', ratio: 100, series: 'D', card: { title: ['Nowy kapibucks', 'The new capybuck'], text: ['Oddajcie wszystkie stare banknoty. Za każde 100 starych KB dostajecie 1 nowy. Ceny i pensje też tracą dwa zera.', 'Hand in all your old notes. For every 100 old KB you get 1 new one. Prices and wages lose two zeros as well.'] } }]; },
+    questions: [
+      ['Czy po wymianie banknotów możecie kupić więcej marchewek niż przed nią?', 'Can you buy more carrots after the swap than before it?'],
+      ['Po co więc w ogóle skreślać zera?', 'Then why cross out zeros at all?'],
+      ['Co się stanie, jeśli bank po denominacji znowu zacznie drukować?', 'What happens if the bank starts printing again after the redenomination?'],
+      ['Zapytajcie w domu: jakie ceny dorośli pamiętają sprzed 1995 roku?', 'Ask at home: which prices do adults remember from before a currency change?']],
+    history: { title: ['Polska, 1995', 'Poland, 1995'], text: ['1 stycznia 1995 r. 10 000 starych zł zastąpiono 1 nowym. Przez dwa lata można było płacić jednymi i drugimi, a ceny podawano podwójnie. Pensje i oszczędności przeliczono tak samo, więc nikt od tego nie zbiedniał ani się nie wzbogacił.', 'On 1 January 1995, 10,000 old zlotys were replaced by 1 new one. For two years both could be used and prices were shown twice. Wages and savings were converted at the same rate, so nobody got poorer or richer because of it.'] }
+  }
+];
+const byId = id => LIST.find(s => s.id === id);
+const all = config => byId(config.scenarioId).events(config.rounds).map((e, i) => Object.assign(e, { ref: config.scenarioId + ':' + i })).filter(e => e.round < config.rounds);
+/** Wydarzenie z karty po odnośniku „scenariusz:numer”. */
+const cardOf = (ref, rounds) => { const [id, i] = ref.split(':'); return byId(id).events(rounds)[+i]; };
+const at = (config, round) => all(config).filter(e => e.round === round);
+
+/** Zamienia wydarzenie w akcję z kwotą. Dodruk dla wszystkich jest zaokrąglany w górę, żeby dzielił się równo. */
+function concrete(e, s, to) {
+  if (e.type === 'SUPPLY_SHOCK') return { type: e.type, factor: e.factor, card: e.ref };
+  if (e.type === 'REDENOMINATE') return { type: e.type, ratio: e.ratio, newSeries: e.series, card: e.ref };
+  const n = s.config.groups.length, raw = C.game.M(s) * e.pct / 100, who = e.to === 'one' ? (s.config.groups.some(g => g.id === to) ? to : suggested(s)) : e.to;
+  return { type: e.type, amount: who === 'all' ? Math.ceil(raw / n - 1e-9) * n : Math.round(raw), to: who, series: e.series, card: e.ref };
+}
+/** Kto domyślnie buduje pomnik: ta sama wylosowana z ziarna grupa przez całą grę. */
+const suggested = s => { const last = [...s.events].reverse().find(e => e.type === 'PRINT_MONEY' && !e.manual && typeof e.to === 'number'); return last ? last.to : 1 + Math.floor(C.market.rng(s.seed ^ 0xCA5)() * s.config.groups.length); };
+/** Pierwsza litera serii wolna od planów scenariusza – dla ręcznego dodruku. */
+function freeSeries(s) { const used = new Set(Object.keys(s.issued).concat(all(s.config).map(e => e.series).filter(Boolean))); return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(x => !used.has(x)) || 'Z'; }
+
+C.scenarios = { LIST, byId, all, cardOf, at, concrete, suggested, freeSeries };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – wskaźniki: indeks cen, inflacja, realna wartość gotówki, punkty. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {};
+
+/** Uzupełnia indeks i inflację. Ceny po denominacji są przeliczane na pierwotne KB (unit), więc skreślenie zer nie udaje spadku cen. */
+function index(history) {
+  let base = null, prev = null;
+  for (const h of history) {
+    h.shown = h.price === null ? (prev === null ? null : prev / h.unit) : h.price;             // runda bez transakcji przejmuje cenę
+    const p = h.price === null ? prev : h.price * h.unit;
+    if (base === null && p !== null) base = p;
+    h.priceIndex = base === null ? 100 : Math.round(1000 * p / base) / 10;
+    h.inflationPct = prev === null || p === null ? null : Math.round(1000 * (p / prev - 1)) / 10;
+    prev = p;
+  }
+}
+/** Ostatnia cena w obecnych KB (null, gdy jeszcze nie było transakcji). */
+function price(s) { const h = s.history[s.history.length - 1]; return h && h.shown !== null ? h.shown * h.unit / s.unit : null; }
+const real = (s, id) => { const p = price(s); return p ? s.cash[id] / p : null; };
+/** Szeregi do wykresu: cena i M jako indeksy (początek = 100). */
+function series(s) {
+  const m0 = s.config.groups.length * s.config.startCash;
+  return { price: s.history.map(h => h.shown === null ? null : h.priceIndex), money: s.history.map(h => Math.round(1000 * h.M * (h.mUnit || h.unit) / m0) / 10) };
+}
+const printedShare = s => { const all = Object.values(s.issued).reduce((a, b) => a + b, 0); return (all - s.issued.A) / all; };
+/** Punkty końcowe: zadowolenie + audyt + marchewki w spiżarni + tyle, ile marchewek da się kupić za gotówkę po ostatniej cenie. */
+function ranking(s) {
+  const rows = s.config.groups.map(g => { const r = real(s, g.id) || 0, savings = Math.floor(r + 1e-9); return { groupId: g.id, name: g.name, happiness: s.happiness[g.id], audit: s.auditBonus[g.id], pantry: s.carrots[g.id], savings, real: r, cash: s.cash[g.id], total: s.happiness[g.id] + s.auditBonus[g.id] + s.carrots[g.id] + savings }; });
+  rows.sort((a, b) => b.total - a.total || b.real - a.real || a.groupId - b.groupId);
+  rows.forEach((r, i) => { const p = rows[i - 1]; r.place = p && p.total === r.total && Math.abs(p.real - r.real) < 1e-9 ? p.place : i + 1; });
+  return rows;
+}
+C.stats = { index, price, real, series, printedShare, ranking };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – stan gry. Czysta funkcja reduce(stan, akcja) → nowy stan; pełny dziennik akcji pozwala cofać i sprawdzać zapis. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, M$ = C.money;
+const clone = x => JSON.parse(JSON.stringify(x)), sum = o => Object.values(o).reduce((s, n) => s + n, 0);
+const fail = code => { const e = new Error('game: ' + code); e.code = code; throw e; };
+
+const LIMITS = { groups: [4, 8], startCash: [50, 500], supply: [2, 40], rounds: [4, 8] };
+const defaultSupply = n => Math.ceil(1.5 * n);
+const inRange = (v, [a, b]) => Number.isInteger(v) && v >= a && v <= b;
+
+function checkConfig(c) {
+  if (!c || !Array.isArray(c.groups) || !inRange(c.groups.length, LIMITS.groups)) fail('groups');
+  if (c.groups.some((g, i) => g.id !== i + 1 || typeof g.name !== 'string')) fail('groups');
+  for (const k of ['startCash', 'supply', 'rounds']) if (!inRange(c[k], LIMITS[k])) fail(k);
+  if (!C.scenarios.byId(c.scenarioId)) fail('scenario');
+}
+
+const M = s => sum(s.cash) + s.farmCash;                                  // pieniądz w obiegu
+const denoms = s => s.config.big && s.unit === 1 ? M$.BASE.concat(M$.BIG) : M$.BASE;
+const supply = s => Math.max(1, Math.floor(s.config.supply * s.supplyFactor));
+const wageOf = s => Math.floor(s.farmCash / s.config.groups.length);
+
+/** Nowa gra. Kwota startowa wszystkich grup leży w kasie farmy i jest wypłacana jako pensja w rundzie 1,
+    więc pierwsza wypłata nie tworzy pieniędzy. reserve = banknoty wydrukowane przed lekcją (planer). */
+function create(config, seed, reserve) {
+  config = clone(config); config.big = !!C.scenarios.byId(config.scenarioId) && !!C.scenarios.byId(config.scenarioId).big; checkConfig(config);
+  const n = config.groups.length, zero = () => Object.fromEntries(config.groups.map(g => [g.id, 0]));
+  const s = {
+    version: 1, seed: seed >>> 0, config, round: 1, phase: 'wages', cash: zero(), carrots: zero(), happiness: zero(), auditBonus: zero(),
+    farmCash: n * config.startCash, unit: 1, supplyFactor: 1, moneyBySeries: { A: n * config.startCash }, issued: { A: n * config.startCash },
+    notes: { farm: {}, groups: Object.fromEntries(config.groups.map(g => [g.id, {}])) }, bankReserve: clone(reserve || { A: {} }), reserve0: clone(reserve || { A: {} }),
+    orders: {}, wages: null, payments: null, eventDone: false, events: [], audits: [], history: [], actions: []
+  };
+  const p = M$.pack(config.startCash, denoms(s)); for (let i = 0; i < n; i++) { M$.add(s.notes.farm, p); takeFromBank(s, 'A', p); }
+  return s;
+}
+
+function takeFromBank(s, series, notes) { M$.add(s.bankReserve[series] = s.bankReserve[series] || {}, notes, -1); }
+/** Wymiana w banku: drobne idą z najstarszej ważnej serii, a oddany banknot wraca do tej samej koperty. */
+function bankOf(s) { const first = Object.keys(s.moneyBySeries)[0]; return { swap(give, get) { const r = s.bankReserve[first] = s.bankReserve[first] || {}; M$.add(r, get, -1); M$.add(r, give); } }; }
+
+function orderProblem(s, o) {
+  if (!s.config.groups.some(g => g.id === o.groupId)) return 'group';
+  if (!Number.isInteger(o.qty) || o.qty < 0 || o.qty > 99) return 'qty';
+  if (o.qty === 0) return null;
+  if (!Number.isInteger(o.maxPrice) || o.maxPrice < 1) return 'price';
+  if (o.qty * o.maxPrice > s.cash[o.groupId]) return 'cash';
+  return null;
+}
+
+/** Po akcji: kto ile ma w gotówce, tyle ma w banknotach, a M zmienia się tylko o to, co wynika z dodruku lub denominacji. */
+function checkMoney(before, s, action) {
+  const a = M(before), b = M(s);
+  if (Object.values(s.cash).some(x => x < 0 || !Number.isInteger(x)) || s.farmCash < 0 || !Number.isInteger(s.farmCash)) fail('invariant-cash');
+  if (action.type === 'PRINT_MONEY') { if (b !== a + action.amount) fail('invariant-print'); }
+  else if (action.type === 'REDENOMINATE') { if (Math.abs(b - a / action.ratio) > (before.config.groups.length + 1) / 2) fail('invariant-redenomination'); }
+  else if (action.type !== 'RUN_EVENT' && a !== b) fail('invariant-money');              // RUN_EVENT sprawdza każdą swoją akcję osobno
+  if (sum(s.moneyBySeries) !== b) fail('invariant-series');
+  if (M$.value(s.notes.farm) !== s.farmCash || s.config.groups.some(g => M$.value(s.notes.groups[g.id]) !== s.cash[g.id])) fail('invariant-notes');
+}
+
+const DO = {
+  PAY_WAGES(s) {
+    if (s.phase !== 'wages') fail('phase');
+    const w = wageOf(s), list = s.config.groups.map((g, i) => { const same = M$.fair(s.notes.farm, w, s.config.groups.length - i), r = same ? { notes: M$.add({}, same), swap: null } : M$.give(s.notes.farm, w, denoms(s), bankOf(s)); if (same) M$.add(s.notes.farm, same, -1); M$.add(s.notes.groups[g.id], r.notes); s.cash[g.id] += w; s.farmCash -= w; return { groupId: g.id, amount: w, notes: r.notes, swap: r.swap }; });
+    s.wages = { round: s.round, each: w, list }; s.payments = null; s.phase = 'orders';
+  },
+  SUBMIT_ORDER(s, a) {
+    if (s.phase !== 'orders') fail('phase');
+    const p = orderProblem(s, a.order); if (p) fail('order-' + p);
+    s.orders[a.order.groupId] = { groupId: a.order.groupId, qty: a.order.qty, maxPrice: a.order.qty ? a.order.maxPrice : 0 };
+  },
+  CANCEL_ORDER(s, a) { if (s.phase !== 'orders') fail('phase'); delete s.orders[a.groupId]; },
+  SETTLE(s) {
+    if (s.phase !== 'orders') fail('phase');
+    const orders = s.config.groups.map(g => s.orders[g.id]).filter(Boolean), Q = supply(s), r = C.market.clear(orders, Q, s.seed + s.round * 7919);
+    const list = r.fills.filter(f => f.qty).map(f => { const p = M$.pay(s.notes.groups[f.groupId], s.notes.farm, f.paid, denoms(s), bankOf(s)); s.cash[f.groupId] -= f.paid; s.farmCash += f.paid; s.carrots[f.groupId] += f.qty; return Object.assign({ groupId: f.groupId, qty: f.qty, amount: f.paid }, p); });
+    s.payments = { round: s.round, price: r.price, list };
+    s.history.push({ round: s.round, orders, price: r.price, sold: r.sold, demand: r.demand, supply: Q, fills: r.fills, wages: Object.fromEntries(s.config.groups.map(g => [g.id, s.wages.each])), M: M(s), unit: s.unit, priceIndex: 0, inflationPct: null });
+    C.stats.index(s.history); s.orders = {}; s.phase = 'settle';
+  },
+  EAT(s) {
+    if (s.phase !== 'settle') fail('phase');
+    s.config.groups.forEach(g => { if (s.carrots[g.id] > 0) { s.carrots[g.id]--; s.happiness[g.id]++; } else s.happiness[g.id]--; });
+    s.history[s.history.length - 1].happiness = clone(s.happiness); s.phase = 'eat';
+  },
+  NEXT(s) {
+    if (s.phase === 'eat') { s.phase = 'event'; s.eventDone = !C.scenarios.at(s.config, s.round).length; }
+    else if (s.phase === 'event' && s.eventDone) { if (s.round >= s.config.rounds) s.phase = 'done'; else { s.round++; s.phase = 'wages'; s.payments = null; s.eventDone = false; } }
+    else fail('phase');
+  },
+  RUN_EVENT(s, a) {
+    if (s.phase !== 'event' || s.eventDone) fail('phase');
+    for (const e of C.scenarios.at(s.config, s.round)) { const x = C.scenarios.concrete(e, s, a.to), was = copy(s); DO[x.type](s, x); checkMoney(was, s, x); }
+    s.eventDone = true;
+  },
+  PRINT_MONEY(s, a) {
+    if (s.phase === 'done') fail('phase');
+    if (!Number.isInteger(a.amount) || a.amount < 1 || a.amount > 1e7 || !/^[A-Z]$/.test(a.series)) fail('print');
+    const g = s.config.groups, ds = denoms(s), get = {};
+    const hand = (id, x) => { if (!x) return; const p = M$.pack(x, ds, x * .1); takeFromBank(s, a.series, p); M$.add(id === 'farm' ? s.notes.farm : s.notes.groups[id], p); if (id === 'farm') s.farmCash += x; else s.cash[id] += x; get[id] = { amount: x, notes: p }; };
+    if (a.to === 'all') { const x = Math.floor(a.amount / g.length); g.forEach(q => hand(q.id, x)); hand('farm', a.amount - x * g.length); }
+    else if (a.to === 'farm' || g.some(q => q.id === a.to)) hand(a.to, a.amount); else fail('print');
+    s.moneyBySeries[a.series] = (s.moneyBySeries[a.series] || 0) + a.amount; s.issued[a.series] = (s.issued[a.series] || 0) + a.amount * s.unit;
+    note(s, { type: 'PRINT_MONEY', amount: a.amount, to: a.to, series: a.series, get, manual: !a.card, card: a.card || null });
+  },
+  SUPPLY_SHOCK(s, a) {
+    if (s.phase === 'done') fail('phase');
+    if (!(a.factor >= .1 && a.factor <= 3)) fail('supply');
+    s.supplyFactor = a.factor; note(s, { type: 'SUPPLY_SHOCK', factor: a.factor, supply: supply(s), manual: !a.card, card: a.card || null });
+  },
+  REDENOMINATE(s, a) {
+    if (s.phase === 'done' || s.phase === 'orders') fail('phase');
+    if (![10, 100, 1000].includes(a.ratio) || !/^[A-Z]$/.test(a.newSeries) || s.moneyBySeries[a.newSeries]) fail('redenominate');
+    const r = a.ratio, get = {}; s.unit *= r;
+    s.config.groups.forEach(g => { const old = s.cash[g.id], x = Math.round(old / r), p = M$.pack(x, M$.BASE); s.cash[g.id] = x; s.notes.groups[g.id] = p; takeFromBank(s, a.newSeries, p); get[g.id] = { old, amount: x, notes: M$.add({}, p) }; });
+    { const x = Math.round(s.farmCash / r), p = M$.pack(x, M$.BASE); get.farm = { old: s.farmCash, amount: x, notes: M$.add({}, p) }; s.farmCash = x; s.notes.farm = p; takeFromBank(s, a.newSeries, p); }
+    for (const k of Object.keys(s.bankReserve)) if (s.moneyBySeries[k] !== undefined) delete s.bankReserve[k];
+    s.moneyBySeries = { [a.newSeries]: M(s) };
+    note(s, { type: 'REDENOMINATE', ratio: r, series: a.newSeries, get, manual: !a.card, card: a.card || null });
+  },
+  AUDIT(s, a) {
+    if (s.phase === 'done' || s.phase === 'orders') fail('phase');
+    const rows = s.config.groups.map(g => { const c = a.counted[g.id], app = s.cash[g.id], ok = c === app, first = ok && !s.auditBonus[g.id]; if (c !== null && c !== undefined && (!Number.isInteger(c) || c < 0)) fail('audit'); if (first) s.auditBonus[g.id] = 1; return { groupId: g.id, counted: c === undefined ? null : c, app, ok, bonus: first }; });
+    s.audits.push({ round: s.round, rows });
+  }
+};
+function note(s, e) { e.round = s.round; s.events.push(e); const h = s.history[s.history.length - 1]; if (h) { h.M = M(s); h.mUnit = s.unit; h.event = h.event ? h.event + '+' + e.type : e.type; } }
+
+/** Kopia robocza. Dziennik, konfiguracja i zapas początkowy nigdy nie są zmieniane w miejscu, więc nie trzeba ich kopiować. */
+function copy(s) { const { actions, config, reserve0, ...rest } = s; return Object.assign(clone(rest), { actions, config, reserve0 }); }
+
+function reduce(state, action) {
+  if (action.type === 'UNDO') return undo(state, action.scope);
+  if (!Object.prototype.hasOwnProperty.call(DO, action.type)) fail('action');
+  const s = copy(state); DO[action.type](s, action); checkMoney(state, s, action);
+  s.actions = state.actions.concat(clone(action)); return s;
+}
+
+const replay = (g, actions) => actions.reduce(reduce, create(g.config, g.seed, g.reserve0));
+/** scope: 'step' – ostatnia czynność; 'round' – od początku bieżącej rundy, a gdy właśnie się zaczęła, od początku poprzedniej. */
+function undo(s, scope) {
+  const a = s.actions; if (!a.length) return s;
+  let cut = a.length - 1;
+  if (scope === 'round') { const starts = [0]; let ph = 'eat'; a.forEach((x, i) => { if (x.type === 'NEXT') { if (ph === 'event') starts.push(i + 1); ph = ph === 'eat' ? 'event' : 'eat'; } }); const last = starts.filter(i => i < a.length); cut = last[last.length - 1]; }
+  return replay(s, a.slice(0, cut));
+}
+
+/** Zapis z pliku: odtwarza grę z dziennika i porównuje. Rzuca błąd, gdy plik jest uszkodzony lub zmieniony ręcznie. */
+function restore(g) {
+  if (!g || g.version !== 1 || !Array.isArray(g.actions) || g.actions.length > 5000) fail('file');
+  const r = replay(g, g.actions); if (canon(r) !== canon(g)) fail('file'); return r;
+}
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v);
+
+/** To, co wolno zobaczyć na rzutniku: bez treści zleceń, bez dziennika i bez nazwy scenariusza. */
+function publicView(s) {
+  const p = clone(s); p.ordered = Object.keys(s.orders).map(Number); delete p.orders; delete p.actions; delete p.reserve0; delete p.bankReserve; delete p.seed;
+  p.history.forEach(h => { delete h.orders; });
+  if (s.phase !== 'done') delete p.config.scenarioId;
+  p.supply = supply(s); p.M = M(s); return p;
+}
+
+C.game = { LIMITS, defaultSupply, create, reduce, undo, replay, restore, publicView, M, supply, denoms, wageOf, orderProblem, clone, canon };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – automatyczne grupy: próba bez klasy, testy scenariuszy i planer druku. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, g$ = C.game;
+
+/** Prosta grupa: przeznacza część gotówki (domyślnie 60%) na dwie marchewki. */
+function order(s, id, spend = .6, qty = 2) {
+  const cash = s.cash[id]; let q = qty, p = Math.floor(cash * spend / q);
+  if (p < 1) { q = cash > 0 ? 1 : 0; p = q ? Math.max(1, Math.floor(cash * spend)) : 0; }
+  return { groupId: id, qty: q, maxPrice: p };
+}
+/** Grupa rozważna: jak wyżej, ale gdy marchewek jest mniej niż grup, całą kwotę daje za jedną, a gdy jest wyraźnie bogatsza od innych, kupuje więcej sztuk. */
+function smart(s, id, spend = .6) {
+  const g = s.config.groups, Q = g$.supply(s), avg = g.reduce((a, x) => a + s.cash[x.id], 0) / g.length, k = s.cash[id] / avg;
+  return order(s, id, spend, Q < g.length ? 1 : k > 1.6 ? Math.min(Q, Math.round(2 * k)) : 2);
+}
+/** Grupa z charakterem, do próby bez klasy: wydaje 45–80% gotówki, zależnie od ziarna i rundy. */
+const human = (s, id) => smart(s, id, .45 + .35 * C.market.rng(s.seed + s.round * 131 + id * 17)());
+/** pick(s, id) → zlecenie. Zwraca stan po całej grze; each(s) po każdej akcji. */
+function play(s, pick, each) {
+  const go = a => { s = g$.reduce(s, a); if (each) each(s, a); };
+  while (s.phase !== 'done') {
+    if (s.phase === 'wages') go({ type: 'PAY_WAGES' });
+    else if (s.phase === 'orders') { s.config.groups.forEach(g => go({ type: 'SUBMIT_ORDER', order: (pick || order)(s, g.id) })); go({ type: 'SETTLE' }); }
+    else if (s.phase === 'settle') go({ type: 'EAT' });
+    else if (s.phase === 'event' && !s.eventDone) go({ type: 'RUN_EVENT' });
+    else go({ type: 'NEXT' });
+  }
+  return s;
+}
+C.bots = { order, smart, human, play };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – rysunki SVG: Kapi, marchewka, banknoty i ich wzory. Wszystko własne, bez symboli państwowych. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {};
+/* Barwy grup: obok koloru zawsze jest numer i nazwa. */
+const GROUP = ['#d9480f', '#1971c2', '#2b8a3e', '#9c36b5', '#c2255c', '#0b7285', '#8a5a00', '#4c4fc4'];
+/* Serie: kolor tła i wzór. Wzór wystarcza do rozpoznania serii na wydruku czarno-białym. */
+const SERIES = [['#ffd8a8', '#d9480f', 'dots'], ['#a5e3dc', '#0b7285', 'lines'], ['#dccbf7', '#6741d9', 'waves'], ['#c5e8b0', '#2b8a3e', 'checks'], ['#fbc4d8', '#a61e4d', 'zigzag'], ['#bcd8fb', '#1864ab', 'rings'], ['#e6e3a1', '#6b6400', 'plus'], ['#f0cbb8', '#8f3a14', 'tri']];
+const seriesOf = letter => SERIES[(letter.charCodeAt(0) - 65) % SERIES.length];
+const SHAPES = {
+  dots: c => `<circle cx="1.5" cy="1.5" r=".75" fill="${c}"/><circle cx="4.5" cy="4.5" r=".75" fill="${c}"/>`,
+  lines: c => `<path d="M-1 7L7-1M-1 1L1-1M5 7L7 5" stroke="${c}" stroke-width=".8"/>`,
+  waves: c => `<path d="M0 1.5q1.5-2 3 0t3 0M0 4.5q1.5-2 3 0t3 0" fill="none" stroke="${c}" stroke-width=".7"/>`,
+  checks: c => `<path d="M0 0h3v3H0zM3 3h3v3H3z" fill="${c}" opacity=".55"/>`,
+  zigzag: c => `<path d="M0 2l1.5-1.5L3 2 4.5 .5 6 2M0 5l1.5-1.5L3 5l1.5-1.5L6 5" fill="none" stroke="${c}" stroke-width=".7"/>`,
+  rings: c => `<circle cx="3" cy="3" r="1.9" fill="none" stroke="${c}" stroke-width=".7"/>`,
+  plus: c => `<path d="M3 1.2v3.6M1.2 3h3.6" stroke="${c}" stroke-width=".9"/>`,
+  tri: c => `<path d="M3 1l2 3.6H1z" fill="${c}" opacity=".7"/>`
+};
+const defs = () => '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + SERIES.map(([bg, ink, shape], i) => `<pattern id="ps${i}" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${bg}"/>${SHAPES[shape](ink)}</pattern>`).join('') + '</defs></svg>';
+const fillOf = letter => `url(#ps${(letter.charCodeAt(0) - 65) % SERIES.length})`;
+
+const HATS = {
+  leaf: '<path d="M50 14q-2-12 12-13 1 13-12 13z" fill="#5c940d" stroke="#2b3a10" stroke-width="1.5"/>',
+  flower: '<g stroke="#5b2338" stroke-width="1.2" fill="#fff">' + [0, 72, 144, 216, 288].map(a => `<circle cx="50" cy="4" r="4.5" transform="rotate(${a} 50 10)"/>`).join('') + '</g><circle cx="50" cy="10" r="4" fill="#f59f00" stroke="#5b2338" stroke-width="1.2"/>',
+  mandarin: '<circle cx="50" cy="8" r="9.5" fill="#f76707" stroke="#5c2502" stroke-width="1.5"/><path d="M50-1q5-5 9-2-3 5-9 2z" fill="#5c940d" stroke="#2b3a10"/>',
+  glasses: '<g fill="#fff" fill-opacity=".75" stroke="#22150c" stroke-width="2.5"><circle cx="31" cy="39" r="9"/><circle cx="69" cy="39" r="9"/><path d="M40 38q10-5 20 0" fill="none"/></g>',
+  straw: '<ellipse cx="50" cy="17" rx="36" ry="6" fill="#ffd43b" stroke="#5f4200" stroke-width="1.5"/><path d="M32 16Q33-4 50-4t18 20z" fill="#ffd43b" stroke="#5f4200" stroke-width="1.5"/><path d="M32 13h36" stroke="#c92a2a" stroke-width="4"/>',
+  top: '<ellipse cx="50" cy="16" rx="26" ry="4.5" fill="#212529"/><path d="M34 15V-8h32v23z" fill="#212529"/><path d="M34 9h32" stroke="#e8590c" stroke-width="4"/>',
+  goggles: '<path d="M14 24h72" stroke="#5f3b1c" stroke-width="5"/><g fill="#a5d8ff" stroke="#343a40" stroke-width="3"><circle cx="38" cy="22" r="9"/><circle cx="62" cy="22" r="9"/></g>',
+  party: '<path d="M36 16L50-14l14 30z" fill="#e64980" stroke="#5b1132" stroke-width="1.5"/><circle cx="50" cy="-14" r="4" fill="#ffd43b" stroke="#5f4200"/><path d="M42 5l12 8M46-4l8 6" stroke="#fff" stroke-width="2.5"/>',
+  carrots: '<g stroke="#5c2502" stroke-width="1.2">' + [-38, -13, 13, 38].map(a => `<g transform="rotate(${a} 50 60)"><path d="M46-2h8l-4 17z" fill="#f76707"/><path d="M50-2q-5-6-6-9 5 1 6 5 1-4 6-5-1 4-6 9z" fill="#5c940d"/></g>`).join('') + '</g>'
+};
+/** Głowa Kapiego, pole 100 × 100 (kapelusz może wystawać w górę). mood: calm | happy | sad | wow */
+function head(o = {}) {
+  const e = { calm: '<path d="M26 40q5 5 10 0M64 40q5 5 10 0" fill="none" stroke="#22150c" stroke-width="3" stroke-linecap="round"/>', happy: '<path d="M26 42q5-7 10 0M64 42q5-7 10 0" fill="none" stroke="#22150c" stroke-width="3" stroke-linecap="round"/>', sad: '<circle cx="31" cy="41" r="3.5" fill="#22150c"/><circle cx="69" cy="41" r="3.5" fill="#22150c"/><path d="M24 34l11-4M76 34l-11-4" stroke="#22150c" stroke-width="2.5" stroke-linecap="round"/>', wow: '<circle cx="31" cy="40" r="5.5" fill="#fff" stroke="#22150c" stroke-width="2"/><circle cx="69" cy="40" r="5.5" fill="#fff" stroke="#22150c" stroke-width="2"/><circle cx="31" cy="40" r="2.5"/><circle cx="69" cy="40" r="2.5"/>' }[o.mood || 'calm'];
+  const m = { calm: 'M42 78q8 5 16 0', happy: 'M38 75q12 13 24 0', sad: 'M42 81q8-6 16 0', wow: 'M46 78a4 4 0 1 0 8 0 4 4 0 1 0-8 0' }[o.mood || 'calm'];
+  return `<g class="kh"><ellipse cx="20" cy="22" rx="8" ry="9" fill="#8a5a33" stroke="#3b2412" stroke-width="2"/><ellipse cx="80" cy="22" rx="8" ry="9" fill="#8a5a33" stroke="#3b2412" stroke-width="2"/><path d="M14 44Q14 14 50 14t36 30v26q0 25-36 25T14 70z" fill="#b07a48" stroke="#3b2412" stroke-width="2"/><path d="M27 64q0-13 23-13t23 13v9q0 17-23 17T27 73z" fill="#8a5a33"/><ellipse cx="41" cy="60" rx="3.5" ry="2.5" fill="#3b2412"/><ellipse cx="59" cy="60" rx="3.5" ry="2.5" fill="#3b2412"/><path d="${m}" fill="none" stroke="#3b2412" stroke-width="2.5" stroke-linecap="round"/><g class="eyes">${e}</g>${o.hat ? HATS[o.hat] : ''}</g>`;
+}
+/** Cały Kapi od pasa w górę, pole 100 × 130; scarf = kolor chustki. */
+const bust = (o = {}) => `<path d="M8 130q0-44 42-44t42 44z" fill="#a06c3e" stroke="#3b2412" stroke-width="2"/>${head(o)}<path d="M22 88q28 16 56 0l3 11q-31 17-62 0z" fill="${o.scarf || '#2b8a3e'}" stroke="#00000055" stroke-width="1.5"/>`;
+/** Marchewka, pole 40 × 40. */
+const carrot = (o = '#f76707') => `<g stroke="#5c2502" stroke-width="1.2" stroke-linejoin="round"><path d="M27 13q-4-9 1-11 2 4 1 9 3-7 9-6-1 6-7 8 6 0 7 4-5 4-11-2z" fill="#5c940d" stroke="#2b3a10"/><path d="M29 12q5 5 0 11Q20 34 4 38 6 21 18 12q6-5 11 0z" fill="${o}"/><path d="M15 16l4 4M10 23l5 4M23 23l-4-3" fill="none"/></g>`;
+
+const HAT_OF = { 1: 'leaf', 5: 'flower', 10: 'mandarin', 20: 'glasses', 50: 'straw', 100: 'top', 500: 'goggles', 1000: 'party', 10000: 'carrots' };
+/** Banknot 100 × 50 (jednostka = 1 mm). */
+function note(d, letter, nr, o = {}) {
+  const [bg, ink] = seriesOf(letter), t = C.nf(d), w = t.length, fs = w < 3 ? 25 : w < 4 ? 21 : w < 6 ? 16.5 : 13;
+  return `<svg class="note" viewBox="0 0 100 50" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${C.esc(t + ' KB, ' + C.L('seria', 'series') + ' ' + letter)}"><rect width="100" height="50" fill="${bg}"/><rect x="2" y="2" width="96" height="46" rx="4" fill="${fillOf(letter)}" stroke="${ink}" stroke-width=".7"/>`
+    + `<rect x="5" y="5" width="51" height="28" rx="3.5" fill="#fff"/><text x="8" y="${27 - (25 - fs) * .3}" font-size="${fs}" font-weight="800" fill="${ink}" font-family="Bahnschrift,'DIN Alternate','Arial Narrow',Arial,sans-serif">${t}</text><text x="53.5" y="11.5" font-size="6" font-weight="700" text-anchor="end" fill="#1b1b1b" font-family="Bahnschrift,'DIN Alternate',Arial,sans-serif">KB</text><text x="8.3" y="31.2" font-size="3.2" fill="#1b1b1b" font-family="Arial,sans-serif">${C.L('kapibucksów', 'capybucks').replace('kapibucksów', d === 1 ? 'kapibucks' : 'kapibucksów').replace('capybucks', d === 1 ? 'capybuck' : 'capybucks')}</text>`
+    + `<circle cx="77" cy="21.5" r="16" fill="#fff" stroke="${ink}" stroke-width=".8"/><svg x="64.5" y="7" width="25" height="28" viewBox="0 -14 100 112" overflow="visible">${head({ hat: HAT_OF[d], mood: d >= 500 ? 'wow' : d >= 50 ? 'happy' : 'calm' })}</svg>`
+    + `<rect x="5" y="36" width="90" height="9" rx="2" fill="#fff"/><text x="7" y="39.7" font-size="2.9" font-weight="700" fill="#1b1b1b" font-family="Arial,sans-serif">${C.L('Pieniądz szkolny.', 'School play money.')}</text><text x="7" y="43.3" font-size="2.9" fill="#1b1b1b" font-family="Arial,sans-serif">${C.L('Nie jest środkiem płatniczym.', 'Not legal tender.')}</text>`
+    + `<text x="93" y="42.6" font-size="5.6" font-weight="700" text-anchor="end" fill="${ink}" font-family="Bahnschrift,'DIN Alternate',Arial,sans-serif">${letter} ${o.blank ? '' : String(nr).padStart(4, '0')}</text></svg>`;
+}
+C.art = { GROUP, SERIES, seriesOf, fillOf, defs, head, bust, carrot, note, HAT_OF };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – planer druku: ile banknotów, żetonów i kart przygotować dla scenariusza.
+   Rozgrywa grę automatycznymi grupami i zapisuje, ilu sztuk najwięcej brakowało w kopercie banku. Do wyniku dodaje rezerwę. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, g$ = C.game, M$ = C.money, RESERVE = 1.2;
+const PER = { note: 10, token: 20, order: 4, card: 2, event: 4 };
+
+function notes(config) {
+  const need = {};
+  const look = s => { for (const [k, r] of Object.entries(s.bankReserve)) { const t = need[k] = need[k] || {}; for (const d in r) if (-r[d] > (t[d] || 0)) t[d] = -r[d]; } };
+  for (const [pick, games] of [[C.bots.order, 2], [C.bots.smart, 2], [C.bots.human, 16]]) for (let seed = 1; seed <= games; seed++) { const s = g$.create(config, seed * 101, { A: {} }); look(s); C.bots.play(s, pick, look); }
+  if (config.extra) { const n = config.groups.length, s = g$.create(config, 1, { A: {} }), x = Math.ceil(config.startCash / 2); need[C.scenarios.freeSeries(s)] = Object.fromEntries(Object.entries(M$.pack(x, g$.denoms(s), x * .1)).map(([d, k]) => [d, k * n])); }
+  const out = {};
+  for (const k of Object.keys(need).sort()) {
+    const r = out[k] = {}; for (const d of Object.keys(need[k])) r[d] = Math.ceil(need[k][d] * RESERVE - 1e-9);
+    const ds = Object.keys(r).map(Number).sort((a, b) => a - b); for (let i = 0; ds.length && M$.pieces(r) % PER.note; i++) r[ds[i % ds.length]]++;        // pełne arkusze
+  }
+  return out;
+}
+
+function harvest(config) { let f = 1, sum = 0; const ev = C.scenarios.all(config); for (let r = 1; r <= config.rounds; r++) { sum += Math.max(1, Math.floor(config.supply * f)); ev.filter(e => e.round === r && e.type === 'SUPPLY_SHOCK').forEach(e => { f = e.factor; }); } return sum; }
+
+/** → {notes: {seria: {nominał: sztuki}}, tokens, orders, cards, events, sheets: {...}, total} */
+function plan(config) {
+  config = Object.assign({}, config, { big: !!C.scenarios.byId(config.scenarioId).big });
+  const p = { notes: notes(config) }, n = config.groups.length, up = (x, k) => Math.ceil(x / k);
+  p.tokens = up(harvest(config) * RESERVE - 1e-9, PER.token) * PER.token; p.orders = n * config.rounds; p.cards = n; p.events = C.scenarios.all(config).length;
+  p.sheets = { notes: Object.fromEntries(Object.entries(p.notes).map(([k, r]) => [k, up(M$.pieces(r), PER.note)])), tokens: p.tokens / PER.token, orders: up(p.orders, PER.order), cards: up(p.cards, PER.card), events: up(p.events, PER.event) };
+  p.total = Object.values(p.sheets.notes).reduce((a, b) => a + b, 0) + p.sheets.tokens + p.sheets.orders + p.sheets.cards + p.sheets.events;
+  return p;
+}
+C.planner = { plan, harvest, PER };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – arkusze A4: banknoty, żetony, zlecenia, karty gospodarstw i karty wydarzeń. Wymiary w milimetrach. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, { L, esc, pick, nf } = C;
+const at = (x, y, w, h, html, cls = '') => `<div class="pc ${cls}" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${html}</div>`;
+/** Linie cięcia: pełne kreski przez całą kartkę, dobrze widoczne w czerni. */
+const cuts = (xs, ys) => `<svg class="cuts" viewBox="0 0 210 297">${xs.map(x => `<path d="M${x} 0V297"/>`).join('')}${ys.map(y => `<path d="M0 ${y}H210"/>`).join('')}</svg>`;
+const sheet = (inner, cap) => `<section class="sheet">${inner}${cap ? `<div class="foot">${esc(cap)}</div>` : ''}</section>`;
+const chunk = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
+const range = n => Array.from({ length: n }, (_, i) => i);
+
+function notes(set, letter) {
+  const list = []; Object.keys(set).map(Number).sort((a, b) => a - b).forEach(d => { for (let i = 0; i < set[d]; i++) list.push(d); });
+  const pages = chunk(list.map((d, i) => [d, i + 1]), 10), xs = [5, 105, 205], ys = range(6).map(i => 20 + i * 50);
+  return pages.map((p, k) => sheet(p.map(([d, nr], i) => at(5 + (i % 2) * 100, 20 + Math.floor(i / 2) * 50, 100, 50, C.art.note(d, letter, nr))).join('') + cuts(xs, ys), 'CappySimCoin · ' + L('seria', 'series') + ' ' + letter + ' · ' + L('arkusz', 'sheet') + ' ' + (k + 1) + '/' + pages.length + ' · ' + L('banknot ma 100 × 50 mm', 'each note is 100 × 50 mm')));
+}
+function tokens(n) {
+  const xs = range(5).map(i => 25 + i * 40), ys = range(6).map(i => 48.5 + i * 40), pages = Math.ceil(n / 20);
+  return range(pages).map(k => sheet(range(20).map(i => at(25 + (i % 4) * 40, 48.5 + Math.floor(i / 4) * 40, 40, 40, `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17.5" fill="#fff4e6" stroke="#5c2502" stroke-width=".6" stroke-dasharray="1.6 1.2"/><svg x="8" y="4.5" width="24" height="24" viewBox="0 0 40 40">${C.art.carrot()}</svg><text x="20" y="33.5" font-size="3.4" text-anchor="middle" font-family="Arial,sans-serif" fill="#1b1b1b">${L('runda ____', 'round ____')}</text></svg>`)).join('') + cuts(xs, ys), 'CappySimCoin · ' + L('żetony marchewek', 'carrot tokens') + ' · ' + (k + 1) + '/' + pages + ' · 40 × 40 mm'));
+}
+const badge = (g, s = 14) => `<svg width="${s}mm" height="${s}mm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fff" stroke="${C.art.GROUP[g.id - 1]}" stroke-width="3.5"/><text x="20" y="28" font-size="23" font-weight="800" text-anchor="middle" fill="#1b1b1b" font-family="Bahnschrift,Arial,sans-serif">${g.id}</text></svg>`;
+function orders(c) {
+  const list = []; for (let r = 1; r <= c.rounds; r++) c.groups.forEach(g => list.push([g, r]));
+  return chunk(list, 4).map(p => sheet(p.map(([g, r], i) => at((i % 2) * 105, Math.floor(i / 2) * 148.5, 105, 148.5, `<div class="ord"><header>${badge(g)}<div><b>${esc(g.name)}</b><span>${L('Tajne zlecenie, runda', 'Secret order, round')} ${r}</span></div></header><p>${L('Kupujemy', 'We are buying')} <i></i> ${L('sztuk marchewek', 'carrots')}</p><p>${L('i płacimy najwyżej', 'and will pay at most')} <i></i> ${L('KB za sztukę.', 'KB each.')}</p><small>${L('Ilość × cena nie może być większa niż wasza gotówka. Złóżcie kartkę na pół i oddajcie nauczycielowi.', 'Quantity × price cannot be more than your cash. Fold the slip and hand it to the teacher.')}</small></div>`)).join('') + cuts([105], [148.5])));
+}
+function cards(c) {
+  const rows = range(c.rounds).map(i => `<tr><td>${i + 1}</td><td></td><td></td><td></td><td></td></tr>`).join('');
+  return chunk(c.groups, 2).map(p => sheet(p.map((g, i) => at(0, i * 148.5, 210, 148.5, `<div class="hh"><header>${badge(g, 18)}<div><b>${esc(g.name)}</b><span>${L('Karta gospodarstwa · skarbnik:', 'Household card · treasurer:')} ____________________</span></div><svg width="22mm" height="24mm" viewBox="0 -8 100 112">${C.art.head({ hat: 'straw', mood: 'happy' })}</svg></header><table><tr><th>${L('Runda', 'Round')}</th><th>${L('Cena', 'Price')}</th><th>${L('Kupione marchewki', 'Carrots bought')}</th><th>${L('Gotówka na koniec', 'Cash at the end')}</th><th>${L('Zadowolenie', 'Happiness')}</th></tr>${rows}</table><small>${L('Zjedzona marchewka: +1. Runda bez marchewki: −1. Na koniec liczą się też marchewki w spiżarni i to, ile marchewek kupicie za gotówkę.', 'A carrot eaten: +1. A round without one: −1. At the end, carrots in the pantry and the carrots your cash can buy also count.')}</small></div>`)).join('') + cuts([], [148.5])));
+}
+function events(c) {
+  return chunk(C.scenarios.all(c), 4).map(p => sheet(p.map((e, i) => at((i % 2) * 105, Math.floor(i / 2) * 148.5, 105, 148.5, `<div class="evc"><span>${L('Wydarzenie po rundzie', 'Event after round')} ${e.round}</span>${C.eventArt(e)}<b>${pick(e.card.title)}</b><p>${pick(e.card.text)}</p></div>`)).join('') + cuts([105], [148.5])));
+}
+/** Ilustracja karty wydarzenia, pole 200 × 120. */
+C.eventArt = e => {
+  const kapi = (x, y, w, o) => `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.45}" viewBox="0 -16 100 146">${C.art.bust(o)}</svg>`, bill = (x, y, r, l) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect width="30" height="15" rx="1.5" fill="${C.art.seriesOf(l || 'B')[0]}" stroke="${C.art.seriesOf(l || 'B')[1]}" stroke-width="1.2"/><circle cx="22" cy="7.5" r="4.5" fill="#fff"/><path d="M4 5h9M4 9h7" stroke="${C.art.seriesOf(l || 'B')[1]}" stroke-width="2"/></g>`;
+  const ground = '<rect width="200" height="120" rx="8" fill="#cfe9ef"/><path d="M0 92q50-14 100-4t100-4v28q0 8-8 8H8q-8 0-8-8z" fill="#8cc06a"/>';
+  let inner = '';
+  if (!e || e.type === 'quiet') inner = ground + '<circle cx="164" cy="26" r="13" fill="#ffd43b"/>' + kapi(66, 26, 66, { mood: 'calm', hat: 'mandarin' });
+  else if (e.type === 'SUPPLY_SHOCK') inner = e.factor < 1 ? '<rect width="200" height="120" rx="8" fill="#ffe3a3"/><circle cx="160" cy="28" r="19" fill="#f76707"/><path d="M0 88h200v24q0 8-8 8H8q-8 0-8-8z" fill="#c99a5b"/><path d="M20 95l14 8-4 14M74 92l-8 12 12 12M130 94l16 6-2 16M176 92l-8 14" fill="none" stroke="#6b4a21" stroke-width="2"/>' + kapi(20, 26, 60, { mood: 'sad' }) + `<svg x="112" y="66" width="26" height="26" viewBox="0 0 40 40">${C.art.carrot('#c98a4b')}</svg>` : ground + '<path d="M120 34q0-12 14-12 6-12 20-8t14 14q12 2 10 12H120z" fill="#fff" stroke="#6b8a99" stroke-width="1.5"/><path d="M130 46l-4 10M146 46l-4 10M162 46l-4 10M138 58l-4 10M154 58l-4 10" stroke="#1971c2" stroke-width="3" stroke-linecap="round"/>' + kapi(22, 26, 60, { mood: 'happy' }) + [104, 126, 148, 170].map(x => `<svg x="${x}" y="76" width="22" height="22" viewBox="0 0 40 40">${C.art.carrot()}</svg>`).join('');
+  else if (e.type === 'REDENOMINATE') inner = ground + kapi(18, 26, 60, { mood: 'happy', hat: 'glasses' }) + '<g font-family="Bahnschrift,Arial,sans-serif" font-weight="800"><rect x="92" y="18" width="94" height="38" rx="5" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><text x="101" y="47" font-size="30">100</text><path d="M120 24l42 26M120 50l42-26" stroke="#c92a2a" stroke-width="3.5"/><path d="M139 60v14m-6-6l6 7 6-7" fill="none" stroke="#1b1b1b" stroke-width="3"/><rect x="118" y="78" width="42" height="34" rx="5" fill="#c5e8b0" stroke="#1b1b1b" stroke-width="1.5"/><text x="132" y="105" font-size="30">1</text></g>';
+  else if (e.to === 'one') inner = ground + '<rect x="112" y="84" width="64" height="16" fill="#adb5bd" stroke="#495057" stroke-width="1.5"/><g style="filter:grayscale(1) brightness(1.25)">' + kapi(116, 10, 52, { mood: 'calm', scarf: '#888' }) + '</g>' + kapi(24, 38, 50, { mood: 'happy', hat: 'straw' }) + bill(80, 70, -14, e.series) + bill(76, 90, 8, e.series);
+  else if (e.pct === 50) inner = ground + '<g transform="translate(70 12)"><path d="M-22 4h100" stroke="#343a40" stroke-width="3"/><path d="M28 4v8" stroke="#343a40" stroke-width="3"/><path d="M2 26q0-14 26-14 22 0 24 14l34-2v6l-36 4q-6 8-24 8-24 0-24-16z" fill="#e8590c" stroke="#5c2502" stroke-width="1.5"/><path d="M4 26q2-10 16-11v11z" fill="#d0ebff" stroke="#5c2502"/></g>' + bill(40, 62, -18, e.series) + bill(88, 58, 10, e.series) + bill(134, 66, -8, e.series) + bill(64, 88, 6, e.series) + bill(112, 90, 20, e.series);
+  else inner = '<rect width="200" height="120" rx="8" fill="#dfe7f5"/><rect y="98" width="200" height="22" fill="#8d99ae"/><rect x="84" y="40" width="96" height="60" rx="6" fill="#364a63"/><circle cx="110" cy="62" r="13" fill="#adb5bd" stroke="#1b1b1b" stroke-width="2"/><circle cx="142" cy="62" r="13" fill="#adb5bd" stroke="#1b1b1b" stroke-width="2"/><rect x="160" y="50" width="12" height="7" rx="2" fill="#ffd43b"/><path d="M84 88h-34" stroke="#1b1b1b" stroke-width="4"/>' + bill(52, 72, 0, e.series) + bill(44, 88, -10, e.series) + bill(22, 98, 6, e.series) + kapi(2, 22, 50, { mood: e.pct > 100 ? 'wow' : 'happy', hat: 'goggles' });
+  return `<svg class="evart" viewBox="0 0 200 120">${inner}</svg>`;
+};
+/** what: {notes: {A: true…}, tokens, orders, cards, events} → HTML wszystkich arkuszy. */
+function build(config, plan, what) {
+  let out = []; for (const k of Object.keys(plan.notes)) if (what.notes[k]) out = out.concat(notes(plan.notes[k], k));
+  if (what.tokens) out = out.concat(tokens(plan.tokens)); if (what.orders) out = out.concat(orders(config)); if (what.cards) out = out.concat(cards(config)); if (what.events) out = out.concat(events(config));
+  return out;
+}
+C.sheets = { build, notes, tokens, orders, cards, events };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – wykresy SVG bez bibliotek. Cena i ilość pieniądza to dwie różne wielkości, więc obie są pokazane jako
+   indeksy (początek = 100) na jednej osi: widać od razu, czy rosną razem. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, { L, nf } = C;
+const COLOR = { price: '#d9480f', money: '#1864ab', ink: '#14213d', soft: '#4a5872', grid: '#d5dde6' };
+const FONT = "Bahnschrift,'DIN Alternate','Segoe UI',Arial,sans-serif";
+const nice = m => { const p = Math.pow(10, Math.floor(Math.log10(m))); for (const k of [1, 1.5, 2, 3, 4, 5, 6, 8, 10]) if (k * p >= m) return k * p; return 10 * p; };
+const dot = (x, y, fs) => `<circle cx="${x}" cy="${y}" r="${fs * .23}" fill="${COLOR.price}" stroke="#fff" stroke-width="2"/>`;
+const box = (x, y, fs) => `<rect x="${x - fs * .2}" y="${y - fs * .2}" width="${fs * .4}" height="${fs * .4}" fill="${COLOR.money}" stroke="#fff" stroke-width="2"/>`;
+
+/** s = stan (także widok rzutnika); o: {w, h, fs, money, bg} */
+function lines(s, o) {
+  const { w, h, fs } = o, d = C.stats.series(s), n = s.config.rounds, showM = o.money !== false;
+  const all = [100].concat(d.price.filter(x => x !== null), showM ? d.money : []), top = nice(Math.max(150, ...all) * 1.04);
+  const left = Math.round(fs * (.7 + nf(top).length * .56)), right = Math.round(fs * ((showM ? 4.9 : 3.3) + .58 * Math.max(...all.map(x => nf(Math.round(x)).length)))), y0 = h - fs * 1.7, y1 = fs * 2.3;
+  const X = r => left + (r - 1) / (n - 1) * (w - left - right), Y = v => y0 - v / top * (y0 - y1);
+  let g = `<rect width="${w}" height="${h}" fill="${o.bg || 'none'}"/>`;
+  for (const v of [0, top / 2, top]) g += `<path d="M${left} ${Y(v)}H${w - right}" stroke="${COLOR.grid}" stroke-width="1.5"/><text x="${left - fs * .35}" y="${Y(v) + fs * .34}" text-anchor="end" font-size="${fs}" fill="${COLOR.soft}">${nf(v)}</text>`;
+  for (let r = 1; r <= n; r++) g += `<text x="${X(r)}" y="${h - fs * .3}" text-anchor="middle" font-size="${fs}" fill="${COLOR.soft}">${r}</text>`;
+  /* kiedy coś się wydarzyło: litera serii dodruku, susza, deszcz, nożyczki */
+  const marks = {}; s.events.forEach(e => { if (e.type === 'PRINT_MONEY' && !showM) return; const k = e.type === 'PRINT_MONEY' ? '+' + e.series : e.type === 'SUPPLY_SHOCK' ? (e.factor < 1 ? '☀' : '☂') : '✂'; (marks[e.round] = marks[e.round] || new Set()).add(k); });
+  for (const r in marks) g += `<path d="M${X(+r)} ${y1 - fs * .1}V${y0}" stroke="${COLOR.soft}" stroke-width="1.5" stroke-dasharray="3 6"/><text x="${X(+r)}" y="${y1 - fs * .3}" text-anchor="middle" font-size="${fs * .8}" fill="${COLOR.soft}">${[...marks[r]].join(' ')}</text>`;
+  const ends = [];
+  const draw = (vals, key, name) => {
+    const pts = vals.map((v, i) => v === null ? null : [X(i + 1), Y(v), v]).filter(Boolean); if (!pts.length) return;
+    const last = pts[pts.length - 1];
+    g += `<path class="ln" pathLength="1" d="M${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}" fill="none" stroke="${COLOR[key]}" stroke-width="${fs * .16}" stroke-linejoin="round" stroke-linecap="round"/>` + pts.map(p => (key === 'price' ? dot : box)(p[0], p[1], fs)).join('');
+    ends.push({ x: last[0], y: last[1], v: last[2], name });
+  };
+  if (showM) draw(d.money, 'money', L('Pieniądz', 'Money')); draw(d.price, 'price', L('Cena', 'Price'));
+  ends.sort((a, b) => a.y - b.y); if (ends.length === 2 && ends[1].y - ends[0].y < fs * 1.1) { const m = (ends[0].y + ends[1].y) / 2; ends[0].ly = m - fs * .55; ends[1].ly = m + fs * .55; }
+  ends.forEach(e => { g += `<text x="${e.x + fs * .5}" y="${(e.ly || e.y) + fs * .34}" font-size="${fs}" font-weight="700" fill="${COLOR.ink}" stroke="#fff" stroke-width="${fs * .2}" paint-order="stroke">${e.name} ${nf(Math.round(e.v))}</text>`; });
+  const item = (x, key, t) => `<path d="M${x} ${fs * .62}h${fs * 1.3}" stroke="${COLOR[key]}" stroke-width="${fs * .16}"/>${(key === 'price' ? dot : box)(x + fs * .65, fs * .62, fs)}<text x="${x + fs * 1.6}" y="${fs * .92}" font-size="${fs * .8}" fill="${COLOR.ink}">${t}</text>`;
+  g += item(left, 'price', L('indeks cen', 'price index')) + (showM ? item(left + fs * 7.4, 'money', L('indeks ilości pieniądza', 'money index')) : '');
+  const cap = L('Wykres: indeks cen', 'Chart: price index') + ' ' + d.price.map(x => x === null ? '–' : nf(x)).join(', ') + (showM ? '; ' + L('ilość pieniądza', 'money') + ' ' + d.money.map(x => nf(x)).join(', ') : '');
+  return `<svg class="chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${C.esc(cap)}" font-family="${FONT}" data-x0="${left}" data-x1="${w - right}">${g}<path class="cross" stroke="${COLOR.ink}" stroke-width="1.5" visibility="hidden" d="M0 ${y1}V${y0}"/></svg>`;
+}
+/** Podpowiedź po najechaniu: wszystkie wartości z rundy najbliższej kursorowi. */
+function hover(wrap, s, money) {
+  const svg = wrap.querySelector('svg.chart'); if (!svg) return;
+  const n = s.config.rounds, d = C.stats.series(s), tip = wrap.appendChild(Object.assign(document.createElement('div'), { className: 'tip', hidden: true })), cross = svg.querySelector('.cross');
+  const off = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
+  svg.onpointerleave = off;
+  svg.onpointermove = e => {
+    const b = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / b.width, x0 = +svg.dataset.x0, x1 = +svg.dataset.x1, r = Math.max(1, Math.min(n, 1 + Math.round(((e.clientX - b.left) * k - x0) / (x1 - x0) * (n - 1)))), h = s.history[r - 1]; if (!h) return off();
+    const x = x0 + (r - 1) / (n - 1) * (x1 - x0); cross.setAttribute('visibility', 'visible'); cross.setAttribute('transform', `translate(${x} 0)`);
+    tip.innerHTML = `<b>${L('Runda', 'Round')} ${r}</b><span><b>${h.price === null ? '–' : C.kb(h.price)}</b> ${L('cena', 'price')}</span><span><b>${nf(h.priceIndex)}</b> ${L('indeks cen', 'price index')}</span>${money ? `<span><b>${C.kb(h.M)}</b> ${L('w obiegu', 'in circulation')} (${nf(d.money[r - 1])})</span>` : ''}<span><b>${h.sold} / ${h.supply}</b> ${L('sprzedane', 'sold')}</span>`;
+    tip.hidden = false; const bb = wrap.getBoundingClientRect(); tip.style.left = Math.max(0, Math.min(b.left - bb.left + x / k + 12, bb.width - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(0, e.clientY - bb.top - tip.offsetHeight - 10) + 'px';
+  };
+}
+C.charts = { lines, hover, COLOR, FONT };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – zapis w przeglądarce i w pliku oraz łączność z oknem rzutnika. Nic nie wychodzi z komputera. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, KEY = 'cappysimcoin.v1', PREF = 'cappysimcoin.prefs';
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const set = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+function load() { const g = get(KEY); if (!g) return null; try { return C.game.restore(g); } catch (e) { return null; } }
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const stamp = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+const exportGame = s => download(C.L('gra-', 'game-') + stamp() + '.cappycoin.json', new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' }));
+async function importGame(file) { if (file.size > 5e6) throw new Error('size'); return C.game.restore(JSON.parse(await file.text())); }
+
+/** Połączenie okien: BroadcastChannel, a gdy przeglądarka go nie łączy (np. pliki z dysku), postMessage do otwartego okna. */
+function link(onMsg) {
+  let peer = window.opener || null, bc = null; const seen = [];
+  const take = (m, src) => { if (!m || m.app !== 'cappysimcoin' || seen.includes(m.id)) return; seen.push(m.id); if (seen.length > 60) seen.shift(); if (src) peer = src; onMsg(m); };
+  const file = location.protocol === 'file:';
+  try { bc = new BroadcastChannel('cappysimcoin'); bc.onmessage = e => take(e.data, null); } catch (e) { /* zostaje postMessage */ }
+  window.addEventListener('message', e => { if (e.source === window || (file ? !['null', 'file://'].includes(e.origin) : e.origin !== location.origin)) return; take(e.data, e.source); });
+  return {
+    send(m) { m = Object.assign({ app: 'cappysimcoin', id: Math.random().toString(36).slice(2) }, m); if (bc) bc.postMessage(m); if (peer && !peer.closed) try { peer.postMessage(m, file ? '*' : location.origin); } catch (e) { /* okno zamknięte */ } },
+    setPeer(w) { peer = w; }, closed: () => !!peer && peer.closed
+  };
+}
+C.store = { load, save: s => set(KEY, s), clear: () => set(KEY, null), prefs: () => get(PREF) || {}, setPrefs: p => set(PREF, p), exportGame, importGame, download, stamp, link };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CappySimCoin – widok na rzutnik. Dostaje tylko widok publiczny (game.publicView), więc nie zna treści zleceń. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, { L, nf, kb, esc, carrots, pick } = C, A = C.art;
+const PHASES = ['wages', 'orders', 'settle', 'eat', 'event'];
+const phaseName = p => ({ wages: L('Wypłata', 'Payday'), orders: L('Zlecenia', 'Orders'), settle: L('Rynek', 'Market'), eat: L('Jedzenie', 'Meal'), event: L('Wydarzenie', 'Event') })[p];
+const carrotIcon = '<svg class="ic" viewBox="0 0 40 40" aria-hidden="true">' + A.carrot() + '</svg>', smile = '<svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#ffd43b" stroke="#5f4200" stroke-width="2"/><path d="M12 23q8 10 16 0" fill="none" stroke="#5f4200" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="16" r="2.4" fill="#5f4200"/><circle cx="26" cy="16" r="2.4" fill="#5f4200"/></svg>';
+/** Banknoty słownie: „2×20, 1×5”. */
+const noteList = n => C.money.desc(n).map(d => `<span class="nt">${n[d]}×<b>${nf(d)}</b></span>`).join(' ') || '–';
+const badge = id => `<span class="bd" style="--g:${A.GROUP[id - 1]}">${id}</span>`;
+const bill = l => `<svg viewBox="0 0 100 50"><rect x="1" y="1" width="98" height="48" rx="5" fill="${A.fillOf(l)}" stroke="${A.seriesOf(l)[1]}" stroke-width="2"/><rect x="8" y="9" width="42" height="32" rx="4" fill="#fff"/><text x="29" y="33" text-anchor="middle" font-size="21" font-weight="800" fill="${A.seriesOf(l)[1]}">KB</text><circle cx="75" cy="25" r="15" fill="#fff"/><svg x="62" y="11" width="26" height="26" viewBox="0 0 100 100">${A.head()}</svg></svg>`;
+const envelope = '<svg viewBox="0 0 60 40"><rect x="1.5" y="1.5" width="57" height="37" rx="4" fill="#fff" stroke="#14213d" stroke-width="3"/><path d="M3 4l27 20L57 4" fill="none" stroke="#14213d" stroke-width="3"/></svg>';
+
+let el = null, now = null, UI = {}, desk = null, run = 0, motion = true, chartKey = '';
+const $ = q => el.querySelector(q), $$ = q => [...el.querySelectorAll(q)], wait = ms => new Promise(r => setTimeout(r, ms));
+const name = id => now.config.groups[id - 1].name;
+
+function mount(root) {
+  el = root; now = null; chartKey = '';
+  el.innerHTML = `<header class="awn"><div class="brand">${carrotIcon}<span>CappySimCoin</span></div><div class="yr" aria-live="polite"></div><ol class="phs"></ol><div class="dock"></div></header>
+<div class="market"><section class="stall"><div class="sign"><h2></h2><div class="flaps" role="img"></div><p class="chg"></p></div><div class="shop"><svg class="booth" viewBox="0 0 520 176" preserveAspectRatio="xMidYMax meet"></svg><div class="lbl"></div><p class="say" aria-live="polite"></p></div></section><section class="board"></section></div>
+<div class="tiles"></div><div class="fx" aria-hidden="true"></div><div class="ov" hidden></div><div class="sum" hidden></div>`;
+}
+
+/* ---------- stałe części ---------- */
+const priceNow = v => C.stats.price(v);
+const fmtPrice = p => nf(p, p % 1 && p < 1000 ? 1 : 0);
+function head(v) {
+  $('.yr').innerHTML = `${L('Runda', 'Round')} <b>${v.round}</b> ${L('z', 'of')} <b>${v.config.rounds}</b>`;
+  $('.phs').innerHTML = PHASES.map(p => `<li${p === v.phase ? ' class="on" aria-current="step"' : ''}>${phaseName(p)}</li>`).join('');
+}
+function setFlaps(text) { $('.flaps').innerHTML = [...text].map(c => /\d/.test(c) ? `<span class="fl"><i>${c}</i></span>` : `<span class="fl sep"><i>${c === '\u00a0' ? ' ' : c}</i></span>`).join('') + '<span class="u">KB</span>'; $('.flaps').setAttribute('aria-label', text + ' KB'); }
+function sign(v) {
+  const p = priceNow(v), h = v.history[v.history.length - 1];
+  $('.sign h2').textContent = p === null ? L('Cena marchewki w dniu zerowym', 'Carrot price on day zero') : L('Cena marchewki', 'Price of a carrot');
+  setFlaps(p === null ? nf(Math.max(1, Math.round(v.config.startCash * .3))) : fmtPrice(p)); change(v, h);
+}
+function change(v, h) {
+  const c = $('.chg'); c.className = 'chg';
+  if (!h) { c.classList.add('soft'); c.textContent = L('Orientacyjna. Prawdziwą ustalicie sami.', 'A rough guide. You will set the real one.'); return; }
+  if (h.unit !== v.unit) { c.textContent = L('w nowych KB, wartość ta sama', 'in new KB, same value'); return; }
+  const x = h.inflationPct;
+  if (h.price === null) c.textContent = L('Brak transakcji, cena bez zmian', 'No trades, price unchanged');
+  else if (x === null) c.textContent = L('Pierwsza cena rynkowa', 'First market price');
+  else if (x === 0) c.textContent = L('■ bez zmian', '■ no change');
+  else { c.classList.add(x > 0 ? 'up' : 'down'); c.innerHTML = `<b>${x > 0 ? '▲' : '▼'} ${x > 0 ? L('wzrost o', 'up') : L('spadek o', 'down')} ${nf(Math.abs(x), Math.abs(x) < 10 && x % 1 ? 1 : 0)}%</b> ${L('w rok', 'in a year')}`; }
+}
+function booth(v, sold) {
+  const Q = v.supply, h = v.history[v.history.length - 1], after = ['settle', 'eat', 'event'].includes(v.phase) && h, all = after ? h.supply : Q, left = after ? all - (sold === undefined ? h.sold : sold) : Q;
+  const per = Math.ceil(all / 2), w = Math.min(34, 200 / per), rot = after && v.phase !== 'settle';
+  let car = ''; for (let i = 0; i < all; i++) { const x = 292 + (i % per) * w, y = i < per ? 112 : 86; if (i < left) car += `<g class="cr" transform="translate(${x} ${y})"><svg width="38" height="38" viewBox="0 0 40 40">${A.carrot(rot ? '#a58a63' : undefined)}</svg></g>`; }
+  $('.booth').innerHTML = `<g class="kapi" transform="translate(112 18) scale(1.15)">${A.bust({ hat: 'straw', mood: v.phase === 'event' && v.supplyFactor < 1 ? 'sad' : v.phase === 'settle' || v.phase === 'eat' ? 'happy' : 'calm', scarf: '#d9480f' })}</g>${car}<path d="M278 142h224l-10 34H288z" fill="#c98a4b" stroke="#5b3510" stroke-width="3"/><path d="M283 158h214" stroke="#5b3510" stroke-width="2"/><rect x="0" y="162" width="520" height="12" rx="3" fill="#e9c46a" stroke="#5b3510" stroke-width="2"/><g class="till"><rect x="16" y="104" width="88" height="58" rx="6" fill="#364a63" stroke="#14213d" stroke-width="3"/><rect x="25" y="113" width="70" height="22" rx="3" fill="#cfe9ef"/><path d="M28 148h64" stroke="#e9c46a" stroke-width="5"/></g>`;
+  $('.lbl').innerHTML = `<span title="${L('Kasa farmy', 'Farm till')}">${UI.audit === 'count' ? '? KB' : kb(v.farmCash)}</span><span>${after ? L('zostało ', 'left: ') + left : carrots(Q)}</span>`;
+}
+function say(v) {
+  const h = v.history[v.history.length - 1], n = v.config.groups.length, s = $('.say');
+  const t = { wages: v.round === 1 ? L('Pierwsza wypłata! Skarbnicy, po banknoty.', 'First payday! Treasurers, come and get your notes.') : L('Wypłata! Tyle farma zarobiła rok temu, po równo.', 'Payday! Last year’s takings, shared equally.'), orders: L('Piszcie tajne zlecenia.', 'Write your secret orders.') + ' ' + L('Złożone', 'In') + `: <b>${v.ordered.length}</b> ${L('z', 'of')} <b>${n}</b>`,
+    settle: !h || h.price === null ? L('Nikt nic nie kupił. Marchewki zgniją.', 'Nobody bought anything. The carrots will rot.') : L('Wszyscy płacą tyle, ile dał ostatni, kto się załapał.', 'Everyone pays what the last buyer to make it offered.'), eat: L('Smacznego! Każda grupa oddaje jeden żeton.', 'Enjoy! Each group hands in one token.'), event: L('Co przyniesie rok?', 'What will the year bring?') }[v.phase] || '';
+  s.innerHTML = v.phase === 'eat' && h && h.sold < h.supply ? t + ' ' + L('Niesprzedane gniją: ', 'Unsold ones rot: ') + `<b>${h.supply - h.sold}</b>.` : t;
+}
+function tiles(v) {
+  const p = priceNow(v), au = v.audits[v.audits.length - 1];
+  $('.tiles').style.setProperty('--n', v.config.groups.length);
+  $('.tiles').innerHTML = v.config.groups.map(g => {
+    const c = v.cash[g.id], real = p ? c / p : null, h = v.history[v.history.length - 1], ate = v.phase === 'eat' || v.phase === 'event', last = v.history.length > 1 ? v.history[v.history.length - 2].happiness : null, d = ate && h && h.happiness ? h.happiness[g.id] - (last ? last[g.id] : 0) : 0, sent = v.phase === 'orders' && v.ordered.includes(g.id);
+    const row = UI.audit === 'done' && au ? au.rows.find(r => r.groupId === g.id) : null;
+    return `<article class="tile${sent ? ' sent' : ''}" data-g="${g.id}" style="--g:${A.GROUP[g.id - 1]}"><svg class="face" viewBox="-2 -16 104 116" aria-hidden="true">${A.head({ mood: d < 0 ? 'sad' : d > 0 ? 'happy' : 'calm' })}</svg>${badge(g.id)}<h3><span>${esc(g.name)}</span></h3><p class="cash${c >= 10000 ? ' long' : ''}">${UI.audit === 'count' ? '? KB' : kb(c)}</p>`
+      + (row ? `<p class="au ${row.ok ? 'ok' : 'no'}">${row.ok ? '✓ ' + L('zgadza się', 'matches') : row.counted === null ? L('nie policzono', 'not counted') : '≠ ' + L('policzono', 'counted') + ' ' + nf(row.counted)}</p>` : `<p class="real" title="${L('Tyle marchewek kupi ta gotówka po ostatniej cenie', 'Carrots this cash would buy at the last price')}">= ${UI.audit === 'count' || real === null ? '?' : nf(real, 1)} ${carrotIcon}</p>`)
+      + `<p class="pts"><span title="${L('Zadowolenie', 'Happiness')}">${smile}${nf(v.happiness[g.id]).replace('-', '−')}</span><span title="${L('Marchewki w spiżarni', 'Carrots in the pantry')}">${pantry}${v.carrots[g.id]}</span></p>${sent ? `<span class="env">${envelope}<em>${L('złożone', 'in')}</em></span>` : ''}</article>`;
+  }).join('');
+}
+const pantry = '<svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 16h32l-4 20H8z" fill="#c98a4b" stroke="#5b3510" stroke-width="2.5"/><path d="M8 16q12-22 24 0" fill="none" stroke="#5b3510" stroke-width="3"/></svg>';
+const stat = (t, x) => `<div><span>${t}</span><b>${x}</b></div>`;
+function table(v, kind, list) {
+  const w = kind === 'wages', rows = v.config.groups.map(g => { const r = list.find(x => x.groupId === g.id); return `<tr data-g="${g.id}"><th scope="row">${badge(g.id)}<span>${esc(g.name)}</span></th>` + (r ? (w ? '' : `<td class="q">${r.qty} ${carrotIcon}</td>`) + `<td class="amt">${kb(r.amount)}</td><td class="nts">${noteList(r.notes)}${r.change && Object.keys(r.change).length ? ` <em>${L('reszta', 'change')} ${noteList(r.change)}</em>` : ''}</td>` : `<td colspan="${w ? 2 : 3}" class="none">${L('bez marchewki', 'no carrots')}</td>`) + '</tr>'; }).join('');
+  return `<table class="desk n${v.config.groups.length}"><caption>${w ? L('Kasjer wypłaca', 'The cashier pays out') : L('Kto ile dostaje i płaci', 'Who gets what and pays what')}</caption><thead><tr><td>${L('Grupa', 'Group')}</td>${w ? '' : `<td>${L('Dostaje', 'Gets')}</td>`}<td>${w ? L('Pensja', 'Wage') : L('Płaci', 'Pays')}</td><td>${L('Banknoty', 'Notes')}</td></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function board(v, force) {
+  const b = $('.board'), kind = v.phase === 'wages' && desk ? 'wages' : v.phase === 'settle' && v.payments ? 'settle' : 'chart';
+  el.dataset.board = kind;
+  if (kind !== 'chart') { chartKey = ''; b.innerHTML = kind === 'wages' ? table(v, 'wages', desk) : table(v, 'settle', v.payments.list); b.classList.remove('tight'); if (b.scrollHeight > b.clientHeight + 2) { b.classList.add('tight'); b.querySelector('caption').insertAdjacentHTML('beforeend', `<small>${L('banknoty: patrz panel', 'notes: see the panel')}</small>`); } return; } b.classList.remove('tight');
+  const h = v.history[v.history.length - 1], showM = UI.showM !== false;
+  b.innerHTML = `<div class="stats">${stat(L('Indeks cen', 'Price index'), h ? nf(h.priceIndex) : '100')}${showM ? stat(L('Pieniądze w obiegu', 'Money in circulation'), kb(v.M)) : ''}${stat(L('Sprzedane', 'Sold'), h ? h.sold + ' / ' + h.supply : '– / ' + v.supply)}</div><div class="plot"></div>`;
+  const plot = b.querySelector('.plot'), r = plot.getBoundingClientRect(); if (r.width < 80) return;
+  const fs = 1.75 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  if (!v.history.length) { plot.innerHTML = `<p class="empty">${L('Tu pojawi się wykres cen. Pierwszy punkt powstanie, gdy rozliczycie rynek.', 'The price chart will appear here. The first point comes when the market clears.')}</p>`; return; }
+  plot.innerHTML = C.charts.lines(v, { w: Math.floor(r.width), h: Math.floor(r.height), fs, money: showM }); C.charts.hover(plot, v, showM);
+  const k = v.history.length + ':' + v.M; if (motion && !force && k !== chartKey) plot.classList.add('draw'); chartKey = k;
+}
+function overlay(v, open) {
+  const o = $('.ov');
+  if (UI.audit) { const au = v.audits[v.audits.length - 1], ok = au ? au.rows.filter(r => r.ok).length : 0; o.hidden = false; o.className = 'ov audit'; o.innerHTML = `<div class="card flat"><svg class="kc" viewBox="0 -16 100 146">${A.bust({ hat: 'glasses', mood: 'calm', scarf: '#1864ab' })}</svg><div><h2>${UI.audit === 'count' ? L('Audyt!', 'Audit!') : L('Wynik audytu', 'Audit result')}</h2><p>${UI.audit === 'count' ? L('Policzcie gotówkę i zapiszcie kwotę na karcie gospodarstwa. Zgodność z bankiem to dodatkowy punkt.', 'Count your cash and write the amount on your household card. Matching the bank earns an extra point.') : L('Zgadza się w grupach: ', 'Matching groups: ') + `<b>${ok}</b> ${L('z', 'of')} <b>${v.config.groups.length}</b>. ` + L('Kto ma inną kwotę, wyrównuje ją z kasjerem.', 'Anyone with a different amount settles up with the cashier.')}</p></div></div>`; return; }
+  const ev = open || (v.phase === 'event' ? (v.eventDone ? v.events.filter(e => e.round === v.round && !e.manual) : null) : undefined);
+  if (ev === undefined) { o.hidden = true; o.innerHTML = ''; return; }
+  o.hidden = false; o.className = 'ov ev'; const back = `<div class="back"><svg viewBox="0 -16 100 130">${A.head({ hat: 'mandarin' })}</svg><b>?</b></div>`;
+  o.innerHTML = `<div class="flip${ev ? ' open' : ''}"><div class="card">${ev ? cardFace(v, ev) : ''}</div>${back}</div>`;
+}
+function cardFace(v, list) {
+  const e = list[list.length - 1];
+  if (!e) return `<div class="art">${C.eventArt(null)}</div><div><h2>${L('Spokojny rok', 'A quiet year')}</h2><p>${L('Nic się nie wydarzyło. Bank odpoczywa, marchewki rosną.', 'Nothing happened. The bank rests and the carrots grow.')}</p></div>`;
+  const sc = e.card ? C.scenarios.cardOf(e.card, v.config.rounds) : null;
+  const to = e.type !== 'PRINT_MONEY' ? '' : e.to === 'all' ? L('Każda grupa dostaje', 'Each group gets') + ' <b>' + kb(e.get[1].amount) + '</b>: ' + noteList(e.get[1].notes) : e.to === 'farm' ? L('Pieniądze trafiają do kasy farmy, więc wzrosną pensje.', 'The money goes to the farm till, so wages will rise.') : L('Całość dostaje', 'All of it goes to') + ` <b>${esc(v.config.groups[e.to - 1].name)}</b>.`;
+  const big = e.type === 'PRINT_MONEY' ? `<p class="big">+${kb(e.amount)} <span class="ser" style="--s:${A.seriesOf(e.series)[0]};--i:${A.seriesOf(e.series)[1]}">${L('seria', 'series')} ${e.series}</span></p>` : e.type === 'SUPPLY_SHOCK' ? `<p class="big">${L('Zbiory:', 'Harvest:')} ${carrots(e.supply)}</p>` : `<p class="big">${nf(e.ratio)} ${L('starych', 'old')} KB → 1 ${L('nowy', 'new')} KB</p>`;
+  const title = sc ? pick(sc.card.title) : e.type === 'PRINT_MONEY' ? L('Bank drukuje', 'The bank prints') : e.type === 'SUPPLY_SHOCK' ? (e.factor < 1 ? L('Gorsze zbiory', 'A poor harvest') : e.factor > 1 ? L('Świetne zbiory', 'A bumper harvest') : L('Zwykłe zbiory', 'A normal harvest')) : L('Denominacja', 'Redenomination');
+  const text = sc ? pick(sc.card.text) : e.type === 'PRINT_MONEY' ? L('Przybyło pieniędzy, a marchewek nie.', 'There is more money, but no more carrots.') : e.type === 'SUPPLY_SHOCK' ? L('Ilość pieniędzy się nie zmieniła.', 'The amount of money has not changed.') : L('Oddajcie stare banknoty i odbierzcie nowe.', 'Hand in the old notes and collect new ones.');
+  return `<div class="art">${C.eventArt(sc || { type: e.type, factor: e.factor, to: e.to === 'all' ? 'all' : 'one', pct: 100, series: e.series })}</div><div><h2>${title}</h2>${big}<p>${text} ${to}</p></div>`;
+}
+
+/* ---------- ruch ---------- */
+const mid = q => { const r = (typeof q === 'string' ? $(q) : q).getBoundingClientRect(), b = el.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; };
+function fly(html, from, to, o = {}) {
+  const [x0, y0] = mid(from), [x1, y1] = mid(to), n = document.createElement('div'), w = (o.w || 5) * parseFloat(getComputedStyle(document.documentElement).fontSize); n.className = 'fly'; n.style.width = w + 'px'; n.innerHTML = html; $('.fx').append(n);
+  const j = (o.jit || 0) * (Math.random() - .5), up = Math.min(y0, y1) - 60 - Math.random() * 60, T = (x, y, s, r) => `translate(${x - w / 2}px,${y - w / 4}px) scale(${s}) rotate(${r}deg)`;
+  return n.animate([{ transform: T(x0 + j, y0, .3, 0), opacity: 0 }, { transform: T(x0 + j, y0 - 20, 1, -14), opacity: 1, offset: .15 }, { transform: T((x0 + x1) / 2 + j, up, 1.1, 160), opacity: 1, offset: .55 }, { transform: T(x1, y1, .5, 360), opacity: .9 }], { duration: o.ms || 900, delay: o.delay || 0, easing: 'cubic-bezier(.45,.1,.4,1)', fill: 'both' }).finished.then(() => n.remove(), () => n.remove());
+}
+function tween(node, a, b, ms = 700) { const t0 = performance.now(), id = run; const f = t => { if (id !== run || !node.isConnected) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); node.textContent = kb(Math.round(a + (b - a) * e)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+const tile = id => $(`.tile[data-g="${id}"]`);
+function pop(id, text, cls) { const s = document.createElement('span'); s.className = 'pop ' + cls; s.textContent = text; tile(id).append(s); setTimeout(() => s.remove(), 1600); }
+async function spin(text, me) {
+  const old = [...$('.flaps').querySelectorAll('.fl:not(.sep)')].length; if ([...text].length !== old) setFlaps(text.replace(/\d/g, '0'));
+  const cells = $$('.flaps .fl:not(.sep)'), goal = [...text].filter(c => /\d/.test(c));
+  for (let k = 0; k < 13 + cells.length * 3; k++) { if (me !== run) return; cells.forEach((c, i) => { const stop = 12 + i * 3; if (k > stop) return; c.innerHTML = `<i class="t">${k === stop ? goal[i] : Math.floor(Math.random() * 10)}</i>`; if (k === stop) c.classList.add('set'); }); await wait(65); }
+}
+
+async function animate(prev, v, me) {
+  const alive = () => me === run, G$ = v.config.groups;
+  if (prev.phase === 'wages' && v.phase === 'orders') {
+    render(v); G$.forEach((g, i) => { const c = tile(g.id).querySelector('.cash'), a = prev.cash[g.id], b = v.cash[g.id]; if (a === b) return; c.textContent = kb(a); for (let k = 0; k < 3; k++) fly(bill(Object.keys(v.moneyBySeries).pop()), '.till', tile(g.id), { delay: i * 90 + k * 110, jit: 30 }); setTimeout(() => { if (alive()) { tween(c, a, b); tile(g.id).classList.add('bump'); } }, 850 + i * 90); });
+    return;
+  }
+  if (prev.phase === 'orders' && v.phase === 'settle') {
+    const h = v.history[v.history.length - 1]; el.dataset.busy = '1';
+    head(v); $('.say').innerHTML = L('Licytacja! Otwieramy koperty…', 'Auction time! Opening the envelopes…');
+    prev.ordered.forEach((id, i) => { const e = tile(id).querySelector('.env'); fly(envelope, tile(id), '.sign', { delay: i * 110, w: 4.5 }); if (e) e.classList.add('gone'); });
+    await wait(700 + prev.ordered.length * 110); if (!alive()) return; $('.sign').classList.add('shake'); $('.chg').textContent = '…'; $('.sign h2').textContent = L('Cena marchewki', 'Price of a carrot');
+    if (h.price !== null) await spin(fmtPrice(h.price), me); if (!alive()) return; $('.sign').classList.remove('shake'); change(v, h);
+    const done = []; let k = 0; v.payments.list.forEach(r => { for (let i = 0; i < Math.min(r.qty, 6); i++) done.push(fly(carrotIcon, '.booth .cr', tile(r.groupId), { delay: 70 * k++, w: 3, jit: 120 })); fly(bill(Object.keys(v.moneyBySeries).pop()), tile(r.groupId), '.till', { delay: 70 * k + 250 }); });
+    await wait(250); if (!alive()) return; booth(v); await wait(500 + 70 * k); if (!alive()) return;
+    tiles(v); v.payments.list.forEach(r => { tween(tile(r.groupId).querySelector('.cash'), prev.cash[r.groupId], v.cash[r.groupId]); pop(r.groupId, '+' + r.qty, 'c'); }); await wait(500); if (!alive()) return;
+    delete el.dataset.busy; render(v); $('.board').classList.add('rows'); setTimeout(() => $('.board') && $('.board').classList.remove('rows'), 1500); return;
+  }
+  render(v);
+  if (prev.phase === 'settle' && v.phase === 'eat') { G$.forEach((g, i) => { const d = v.happiness[g.id] - prev.happiness[g.id], t = tile(g.id); setTimeout(() => { if (!alive()) return; pop(g.id, d > 0 ? '+1' : '−1', d > 0 ? 'p' : 'm'); t.classList.add(d > 0 ? 'chew' : 'sad'); }, i * 130); }); return; }
+  if (v.events.length > prev.events.length) {
+    const fresh = v.events.slice(prev.events.length), e = fresh[fresh.length - 1];
+    if (v.phase !== 'event' || e.manual) { overlay(v, [e]); setTimeout(() => { if (me === run) overlay(v); }, 6000); }
+    const f = $('.flip'); if (f) { f.classList.remove('open'); void f.offsetWidth; f.classList.add('open'); }
+    const rain = (id, k0) => { const a = prev.cash[id], b = v.cash[id], c = tile(id).querySelector('.cash'); if (a === b) return; c.textContent = kb(a); for (let k = 0; k < 7; k++) fly(bill(e.series), '.ov .art', tile(id), { delay: 900 + k0 * 60 + k * 170, jit: 260, ms: 1100, w: 6 }); setTimeout(() => { if (alive()) { tween(c, a, b, 1400); tile(id).classList.add('bump'); } }, 1700); };
+    if (e.type !== 'SUPPLY_SHOCK' && motion) G$.forEach((g, i) => rain(g.id, i));
+  }
+}
+function render(v, force) { head(v); sign(v); booth(v); say(v); tiles(v); overlay(v); board(v, force); el.dataset.phase = v.phase; el.classList.toggle('dry', v.supplyFactor < 1); }
+
+/** m: {view, ui, desk, motion, jump} – jump = bez animacji (cofnięcie, wczytanie). */
+function show(m) {
+  if (!el) return; const prev = now, v = m.view; now = v; UI = m.ui || {}; desk = m.desk; motion = m.motion !== false; const me = ++run; $('.fx').innerHTML = ''; delete el.dataset.busy;
+  const sum = $('.sum'); if (v.phase === 'done') { el.dataset.phase = 'done'; $('.ov').hidden = true; head(v); C.summary.render(sum, v, UI, motion && !m.jump && !(prev && prev.phase === 'done')); return; } sum.hidden = true; sum.innerHTML = '';
+  if (prev && prev.phase !== 'done' && motion && !m.jump && (v.phase !== prev.phase || v.events.length > prev.events.length)) animate(prev, v, me).catch(() => { delete el.dataset.busy; if (me === run) render(v); }); else render(v);
+}
+const resize = () => { if (el && now) { if (now.phase === 'done') C.summary.render($('.sum'), now, UI, false); else if (!el.dataset.busy) board(now, true); } };
+C.projector = { mount, show, resize, badge, noteList, carrotIcon, smile, pantry, phaseName, busy: () => !!(el && el.dataset.busy) };
+})(window);
+
+</script>
+<script>
+/* CappySimCoin – podsumowanie: ranking, wykres, pytania, notka historyczna i eksport PNG. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, { L, nf, kb, esc, pick } = C, A = C.art;
+const tabs = v => { const s = C.scenarios.byId(v.config.scenarioId); return ['rank', 'chart', 'talk'].concat(s.history ? ['past'] : []); };
+const tabName = k => ({ rank: L('Ranking', 'Ranking'), chart: L('Ceny i pieniądze', 'Prices and money'), talk: L('Pytania', 'Questions'), past: L('Jak było naprawdę', 'In real life') })[k];
+/** Udział serii w pieniądzu, w procentach; serie poniżej 1% dostają dokładność do dziesiątej. */
+const parts = v => { const all = Object.values(v.issued).reduce((a, b) => a + b, 0); return Object.entries(v.issued).map(([k, x]) => ({ k, p: x / all * 100 })); };
+const pct = p => nf(p, p < 10 && p % 1 > .04 ? 1 : 0) + '%';
+
+function rank(v) {
+  const rows = C.stats.ranking(v), P = C.projector;
+  return `<table class="rank n${rows.length}"><thead><tr><td></td><td>${L('Grupa', 'Group')}</td><td>${L('Zadowolenie', 'Happiness')}</td><td>${L('Audyt', 'Audit')}</td><td>${L('Spiżarnia', 'Pantry')}</td><td>${L('Oszczędności', 'Savings')}</td><td>${L('Punkty', 'Points')}</td></tr></thead><tbody>${rows.map((r, i) => `<tr class="${r.place === 1 ? 'win' : ''}" style="--i:${rows.length - i}"><td class="pl">${r.place}.</td><th scope="row">${P.badge(r.groupId)}<span>${esc(r.name)}</span>${r.place === 1 ? `<svg class="hat" viewBox="0 -18 100 118">${A.head({ hat: 'party', mood: 'happy' })}</svg>` : ''}</th><td>${nf(r.happiness).replace('-', '−')}</td><td>${r.audit}</td><td>${r.pantry}</td><td>${r.savings} <small>${kb(r.cash)}</small></td><td class="tot">${nf(r.total).replace('-', '−')}</td></tr>`).join('')}</tbody></table><p class="how">${L('Oszczędności: tyle marchewek kupi wasza gotówka po ostatniej cenie.', 'Savings: how many carrots your cash buys at the last price.')}</p>`;
+}
+function share(v) {
+  const ps = parts(v);
+  return `<div class="share"><h3>${ps.length > 1 ? L('Skąd są pieniądze w obiegu', 'Where the money in circulation came from') : L('Wszystkie pieniądze są z początku gry. Nikt nic nie dodrukował.', 'All the money dates from the start. Nothing was printed.')}</h3><div class="bar">${ps.map(x => `<i style="flex:${x.p} 0 0"><svg width="100%" height="100%"><rect width="100%" height="100%" fill="${A.fillOf(x.k)}"/></svg></i>`).join('')}</div><ul>${ps.map(x => `<li><svg viewBox="0 0 20 20"><rect width="20" height="20" rx="3" fill="${A.fillOf(x.k)}" stroke="${A.seriesOf(x.k)[1]}"/></svg>${x.k === 'A' ? L('start', 'start') : L('dodruk', 'print')} ${x.k} <b>${pct(x.p)}</b></li>`).join('')}</ul></div>`;
+}
+/** Jedno zdanie z liczbami z tej gry. */
+function fact(v) {
+  const d = C.stats.series(v), p = d.price[d.price.length - 1], m = d.money[d.money.length - 1], x = k => k >= 300 ? '×' + nf(k / 100, k < 1000 && Math.round(k / 10) % 10 ? 1 : 0) : Math.round(k) === 100 ? L('bez zmian', 'unchanged') : (k > 100 ? '+' : '−') + nf(Math.abs(k - 100)) + '%';
+  return p === null ? '' : `${L('Od początku gry. Ilość pieniądza:', 'Since the start. Amount of money:')} <b>${x(m)}</b>. ${L('Cena marchewki:', 'Price of a carrot:')} <b>${x(p)}</b>.`;
+}
+function render(el, v, ui, anim) {
+  const T = tabs(v), t = T[Math.min(ui.tab || 0, T.length - 1)], s = C.scenarios.byId(v.config.scenarioId); el.hidden = false;
+  const body = { rank: () => rank(v), chart: () => `<p class="fact">${fact(v)}</p><div class="plot"></div>${share(v)}`, talk: () => `<ol class="qs">${s.questions.map((q, i) => `<li style="--i:${i}">${pick(q)}</li>`).join('')}</ol>`, past: () => `<div class="past"><svg viewBox="0 -18 100 148">${A.bust({ hat: 'glasses', mood: 'calm', scarf: '#1864ab' })}</svg><div><h3>${pick(s.history.title)}</h3><p>${pick(s.history.text)}</p></div></div>` }[t]();
+  el.innerHTML = `<div class="sh"><div><h2>${pick(s.title)}</h2><p>${pick(s.teaches)}</p></div><nav role="tablist">${T.map((k, i) => `<button role="tab" data-tab="${i}" aria-selected="${k === t}">${tabName(k)}</button>`).join('')}</nav></div><div class="sb t-${t}${anim ? ' in' : ''}">${body}</div>${anim && t === 'rank' ? confetti() : ''}`;
+  if (t === 'chart') { const p = el.querySelector('.plot'), r = p.getBoundingClientRect(), fs = 1.75 * parseFloat(getComputedStyle(document.documentElement).fontSize); if (r.width > 80) { p.innerHTML = C.charts.lines(v, { w: Math.floor(r.width), h: Math.floor(r.height), fs }); C.charts.hover(p, v, true); if (anim) p.classList.add('draw'); } }
+}
+const confetti = () => '<div class="conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, i) => `<svg viewBox="0 0 40 40" style="left:${(i * 37) % 100}%;animation-delay:${(i * 131) % 1500 + 900}ms;--r:${(i * 67) % 360}deg">${A.carrot()}</svg>`).join('') + '</div>';
+
+/** Obrazek podsumowania 1600 × 1240 jako samodzielny SVG. */
+function poster(v) {
+  const s = C.scenarios.byId(v.config.scenarioId), rows = C.stats.ranking(v), ps = parts(v), F = C.charts.FONT; let x = 60;
+  const bar = ps.map(p => { const w = p.p / 100 * 1480, r = `<rect x="${x}" y="690" width="${Math.max(1, w - 2)}" height="44" fill="${A.fillOf(p.k)}"/>`; x += w; return r; }).join(''); let lx = 60;
+  const leg = ps.map(p => { const t = (p.k === 'A' ? 'start' : L('dodruk', 'print')) + ' ' + p.k + ': ' + pct(p.p), r = `<rect x="${lx}" y="750" width="24" height="24" rx="3" fill="${A.fillOf(p.k)}"/><text x="${lx + 32}" y="770" font-size="24">${t}</text>`; lx += 60 + t.length * 13; return r; }).join('');
+  const cols = [[60, 'start', ''], [110, 'start', L('Grupa', 'Group')], [760, 'end', L('Zadowolenie', 'Happiness')], [900, 'end', L('Audyt', 'Audit')], [1070, 'end', L('Spiżarnia', 'Pantry')], [1370, 'end', L('Oszczędności', 'Savings')], [1540, 'end', L('Punkty', 'Points')]];
+  const H = 880 + rows.length * 42 + 60, cell = (i, y, t, b) => `<text x="${cols[i][0]}" y="${y}" text-anchor="${cols[i][1]}" font-size="26"${b ? ' font-weight="800"' : ''}>${t}</text>`;
+  const table = rows.map((r, i) => { const y = 876 + i * 42; return (i ? `<path d="M60 ${y - 30}H1540" stroke="#d5dde6"/>` : '') + cell(0, y, r.place + '.', 1) + cell(1, y, esc(r.name), 1) + cell(2, y, r.happiness) + cell(3, y, r.audit) + cell(4, y, r.pantry) + cell(5, y, r.savings + ' (' + kb(r.cash) + ')') + cell(6, y, r.total, 1); }).join('');
+  const defs = A.defs().match(/<defs>.*<\/defs>/s)[0], chart = C.charts.lines(v, { w: 1480, h: 480, fs: 26, bg: '#fff' });
+  return { w: 1600, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${H}" viewBox="0 0 1600 ${H}" font-family="${F}" fill="#14213d">${defs}<rect width="1600" height="${H}" fill="#fff"/><rect width="1600" height="120" fill="#0f5c4d"/><text x="60" y="58" font-size="40" font-weight="800" fill="#fff">CappySimCoin · ${esc(pick(s.title))}</text><text x="60" y="96" font-size="24" fill="#fff">${C.store.stamp()} · ${esc(pick(s.teaches))}</text><svg x="60" y="150" width="1480" height="480">${chart}</svg><text x="60" y="674" font-size="26" font-weight="700">${L('Skąd są pieniądze w obiegu', 'Where the money in circulation came from')}</text>${bar}${leg}<g fill="#4a5872">${cols.map((c, i) => `<text x="${c[0]}" y="832" text-anchor="${c[1]}" font-size="22">${c[2]}</text>`).join('')}</g>${table}<text x="1540" y="${H - 22}" text-anchor="end" font-size="20" fill="#4a5872">© 2026 CappySoft.pl</text></svg>` };
+}
+function png(v) {
+  const p = poster(v), img = new Image(); return new Promise((ok, no) => { img.onload = () => { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').drawImage(img, 0, 0, p.w, p.h); c.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png'); }; img.onerror = () => no(new Error('svg')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.svg); });
+}
+C.summary = { render, tabs, poster, png };
+})(window);
+
+</script>
+<script>
+/* CappySimCoin – panel nauczyciela: następny krok, wpisywanie zleceń, lista dla kasjera, bank i audyt.
+   Dopóki nie działa osobne okno rzutnika, wpisywane liczby są zakryte kropkami, bo klasa widzi ten sam ekran. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, { L, nf, kb, esc, carrots } = C, g$ = C.game;
+let el = null, S = null, X = null, key = '', armed = false, open = '', msg = {}, draft = {};
+const $ = q => el.querySelector(q), $$ = q => [...el.querySelectorAll(q)];
+const masked = () => !(X.linked && X.peek);
+const P = () => C.projector;
+
+function mount(root, api) { el = root; X = api; key = ''; el.addEventListener('click', click); el.addEventListener('keydown', keys); el.addEventListener('input', input); el.addEventListener('focusout', leave); el.addEventListener('change', change); el.addEventListener('submit', e => e.preventDefault()); }
+
+const nextLabel = s => ({ wages: L('Wypłacone. Czas na zlecenia', 'Paid. On to orders'), orders: L('Rozlicz rynek', 'Clear the market'), settle: L('Rozdane. Czas na jedzenie', 'Handed out. Time to eat'), eat: L('Dalej: wydarzenie', 'Next: event'), event: !s.eventDone ? L('Odkryj kartę wydarzenia', 'Reveal the event card') : s.round < s.config.rounds ? L('Zacznij rundę ', 'Start round ') + (s.round + 1) : L('Zakończ i podsumuj', 'Finish and sum up'), done: L('Następna zakładka', 'Next tab') })[s.phase];
+const cell = n => P().noteList(n);
+function swaps(list) {
+  const r = list.filter(x => x.swap); if (!r.length) return '';
+  return `<div class="hint"><b>${L('Brakuje drobnych. Najpierw wymień w banku:', 'Short of change. First swap at the bank:')}</b><ul>${r.map(x => `<li>${cell(x.swap.give)} → ${cell(x.swap.get)}</li>`).join('')}</ul></div>`;
+}
+function cashier(s, list, wages) {
+  return `<table class="cash"><thead><tr><th>${L('Grupa', 'Group')}</th>${wages ? '' : `<th>${L('Żetony', 'Tokens')}</th>`}<th>${wages ? L('Wypłać', 'Pay out') : L('Płaci', 'Pays')}</th><th>${L('Banknoty', 'Notes')}</th></tr></thead><tbody>${list.map(r => `<tr><td>${P().badge(r.groupId)} ${esc(s.config.groups[r.groupId - 1].name)}</td>${wages ? '' : `<td><b>${r.qty}</b></td>`}<td><b>${kb(r.amount)}</b></td><td>${cell(r.notes)}${r.change && Object.keys(r.change).length ? `<br><i>${L('reszta', 'change')}: ${cell(r.change)}</i>` : ''}</td></tr>`).join('')}</tbody></table>${swaps(list)}`;
+}
+function orders(s) {
+  const m = masked();
+  return `<p class="lead">${m ? L('Klasa widzi ten ekran, więc liczby są zakryte.', 'The class can see this screen, so the numbers are hidden.') : L('Klasa nie widzi tego okna.', 'The class cannot see this window.')}${X.linked ? ` <label class="ck"><input type="checkbox" data-x="peek"${X.peek ? ' checked' : ''}> ${L('Pokaż liczby', 'Show numbers')}</label>` : ''}</p>
+<div class="ords${m ? ' mask' : ''}"><div class="oh"><span>${L('Grupa', 'Group')}</span><span>${L('Ile sztuk', 'Quantity')}</span><span>${L('Najwyżej KB', 'Max KB')}</span><span></span></div>${s.config.groups.map(g => { const o = s.orders[g.id], d = draft[g.id] || (o ? [o.qty, o.qty ? o.maxPrice : ''] : ['', '']), f = (k, lab) => `<input data-o="${g.id}" data-k="${k}" type="text" placeholder=" " inputmode="numeric" autocomplete="off" data-lpignore="true" data-1p-ignore maxlength="${k ? 7 : 2}" value="${d[k]}" aria-label="${esc(lab + ', ' + g.name)}">`; return `<div class="or" data-g="${g.id}"><span class="who">${P().badge(g.id)} ${esc(g.name)}</span>${f(0, L('Ile sztuk', 'Quantity'))}${f(1, L('Najwyżej KB za sztukę', 'Max KB each'))}<span class="st" aria-live="polite"></span></div>`; }).join('')}</div>
+<p class="tiny">${L('Tab: dalej. Enter: zatwierdź grupę. Ilość 0: grupa nic nie kupuje.', 'Tab: move on. Enter: confirm the group. Quantity 0: the group buys nothing.')}</p><button class="lnk" data-x="sample">${L('Próba bez klasy: wpisz przykładowe zlecenia', 'Rehearsal without a class: fill in sample orders')}</button>`;
+}
+function phase(s) {
+  if (X.ui.audit) return audit(s);
+  if (s.phase === 'wages') { const w = X.desk() || []; return `<h3>${L('Kasjer wypłaca pensje', 'The cashier pays wages')}</h3><p class="lead">${s.round === 1 ? L('To pieniądze startowe z kasy farmy.', 'This is the starting money from the farm till.') : L('W kasie farmy jest ', 'The farm till holds ') + `<b>${kb(s.farmCash)}</b>` + L(', po równo dla każdej grupy.', ', shared equally.')}</p>${cashier(s, w, true)}`; }
+  if (s.phase === 'orders') return `<h3>${L('Tajne zlecenia', 'Secret orders')}</h3>${orders(s)}`;
+  if (s.phase === 'settle') { const p = s.payments, h = s.history[s.history.length - 1]; return `<h3>${p.price === null ? L('Brak transakcji', 'No trades') : L('Cena: ', 'Price: ') + kb(p.price)}</h3><p class="lead">${L('Sprzedano ', 'Sold ') + h.sold + L(' z ', ' of ') + h.supply}.</p>${p.list.length ? cashier(s, p.list, false) : ''}`; }
+  if (s.phase === 'eat') { const h = s.history[s.history.length - 1].happiness, b = s.history.length > 1 ? s.history[s.history.length - 2].happiness : null, hungry = s.config.groups.filter(g => h[g.id] < (b ? b[g.id] : 0)); return `<h3>${L('Każda grupa oddaje 1 żeton', 'Each group hands in 1 token')}</h3><p class="lead">${hungry.length ? L('Bez marchewki, minus 1 punkt: ', 'No carrot, minus 1 point: ') + `<b>${hungry.map(g => esc(g.name)).join(', ')}</b>.` : L('Nikt nie jest głodny.', 'Nobody is hungry.')}</p>`; }
+  if (s.phase === 'event') {
+    if (!s.eventDone) { const e = C.scenarios.at(s.config, s.round), one = e.some(x => x.to === 'one'), who = X.pick || C.scenarios.suggested(s); return `<h3>${L('Karta czeka na odkrycie', 'A card is waiting')}</h3>` + (one ? `<label class="fld">${L('Kto dostaje nowe pieniądze', 'Who gets the new money')}<select data-x="pick">${s.config.groups.map(g => `<option value="${g.id}"${g.id === who ? ' selected' : ''}>${g.id}. ${esc(g.name)}</option>`).join('')}</select></label>` : ''); }
+    const ev = s.events.filter(e => e.round === s.round && !e.manual); return `<h3>${ev.length ? L('Co zrobić z banknotami', 'What to do with the notes') : L('Spokojny rok', 'A quiet year')}</h3>${ev.map(e => handout(s, e)).join('')}${!ev.length ? `<p class="lead">${L('Możesz dodrukować pieniądze albo zrobić audyt.', 'You can print money or run an audit.')}</p>` : ''}${s.round === Math.ceil(s.config.rounds / 2) && !s.audits.length ? `<div class="hint"><b>${L('Połowa gry: dobry moment na audyt.', 'Halfway: a good moment for an audit.')}</b> <button class="lnk" data-x="audit">${L('Zacznij audyt', 'Start the audit')}</button></div>` : ''}`;
+  }
+  return `<h3>${L('Podsumowanie', 'Summary')}</h3><p class="lead">${L('Klawisz N przełącza zakładki na rzutniku.', 'The N key switches tabs on the projector.')}</p><div class="btns"><button data-x="png">${L('Zapisz obrazek PNG', 'Save as PNG')}</button><button data-x="export">${L('Zapisz grę do pliku', 'Save game to file')}</button></div>`;
+}
+function handout(s, e) {
+  if (e.type === 'SUPPLY_SHOCK') return `<p class="lead">${L('Zbiory od następnej rundy: ', 'Harvest from next round: ')}<b>${carrots(e.supply)}</b>. ${L('Banknoty zostają bez zmian.', 'Notes stay as they are.')}</p>`;
+  const who = k => k === 'farm' ? L('Kasa farmy', 'Farm till') : P().badge(+k) + ' ' + esc(s.config.groups[k - 1].name), re = e.type === 'REDENOMINATE';
+  return `<p class="lead">${re ? L('Zbierz wszystkie stare banknoty. Wydaj serię ', 'Collect all the old notes. Hand out series ') : L('Z koperty „Bank” wydaj serię ', 'From the “Bank” envelope hand out series ')}<b>${e.series}</b>.</p><table class="cash"><tbody>${Object.entries(e.get).sort(([a], [b]) => (a === 'farm') - (b === 'farm')).map(([k, x]) => `<tr><td>${who(k)}</td><td>${re ? `${nf(x.old)} → ` : '+'}<b>${kb(x.amount)}</b></td><td>${cell(x.notes)}</td></tr>`).join('')}</tbody></table>${re ? `<p class="tiny">${L('Kwoty są zaokrąglone do 1 nowego KB.', 'Amounts are rounded to 1 new KB.')}</p>` : ''}`;
+}
+function audit(s) {
+  const done = X.ui.audit === 'done', a = s.audits[s.audits.length - 1];
+  if (done) return `<h3>${L('Wynik audytu', 'Audit result')}</h3><table class="cash"><thead><tr><th>${L('Grupa', 'Group')}</th><th>${L('Policzyła', 'Counted')}</th><th>${L('Powinna mieć', 'Should have')}</th><th></th></tr></thead><tbody>${a.rows.map(r => `<tr><td>${P().badge(r.groupId)} ${esc(s.config.groups[r.groupId - 1].name)}</td><td>${r.counted === null ? '–' : kb(r.counted)}</td><td><b>${kb(r.app)}</b></td><td>${r.ok ? '✓' + (r.bonus ? ' +1' : '') : r.counted === null ? '' : r.counted > r.app ? L('oddaje do kasy ', 'returns ') + kb(r.counted - r.app) : L('dostaje z banku ', 'gets from the bank ') + kb(r.app - r.counted)}</td></tr>`).join('')}</tbody></table><div class="btns"><button class="go" data-x="audit-end">${L('Wróć do gry', 'Back to the game')}</button></div>`;
+  return `<h3>${L('Audyt: ile gotówki policzyły grupy?', 'Audit: how much cash did the groups count?')}</h3><p class="lead">${L('Kwoty na rzutniku są teraz zakryte.', 'Amounts on the projector are hidden now.')}</p><div class="ords aud">${s.config.groups.map(g => `<div class="or"><span class="who">${P().badge(g.id)} ${esc(g.name)}</span><input data-a="${g.id}" type="text" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="${esc(L('Policzona gotówka', 'Cash counted') + ', ' + g.name)}"><span>KB</span></div>`).join('')}</div><div class="btns"><button class="go" data-x="audit-check">${L('Porównaj', 'Compare')}</button><button data-x="audit-end">${L('Anuluj', 'Cancel')}</button></div>`;
+}
+function bank(s) {
+  const free = C.scenarios.freeSeries(s), can = s.phase !== 'done', low = []; for (const [k, r] of Object.entries(s.bankReserve)) for (const d in r) if (r[d] < 0 && s.issued[k]) low.push(`${-r[d]}×${d} (${k})`);
+  const used = Object.keys(s.moneyBySeries).filter(k => k !== 'A');
+  return `<details data-d="bank"${open === 'bank' ? ' open' : ''}><summary>${L('Bank: dodruk, zbiory, denominacja', 'Bank: printing, harvest, redenomination')}</summary>${low.length ? `<div class="hint">${L('Według planu w kopercie zabrakło: ', 'According to the plan the envelope is short of: ')}${low.join(', ')}. ${L('Wymień z grupą, która ma drobne.', 'Swap with a group that has small notes.')}</div>` : ''}${can ? `<form class="mini"><label>${L('Dodrukuj KB', 'Print KB')}<input name="amt" inputmode="numeric" maxlength="7" value="${Math.round(g$.M(s) / 2)}"></label><label>${L('Dla kogo', 'For whom')}<select name="to"><option value="all">${L('po równo dla grup', 'all groups equally')}</option><option value="farm">${L('farma (wzrosną pensje)', 'the farm (wages rise)')}</option>${s.config.groups.map(g => `<option value="${g.id}">${g.id}. ${esc(g.name)}</option>`).join('')}</select></label><label>${L('Seria', 'Series')}<select name="ser">${[free].concat(used).map(k => `<option>${k}</option>`).join('')}</select></label><button data-x="print">${L('Drukuj', 'Print')}</button></form><div class="row"><span>${L('Zbiory od teraz:', 'Harvest from now:')}</span>${[[.5, L('połowa', 'half')], [1, L('zwykłe', 'normal')], [1.5, L('półtora raza', '1.5×')]].map(([f, t]) => `<button data-x="supply" data-f="${f}"${s.supplyFactor === f ? ' aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>${s.phase === 'orders' ? '' : `<div class="row"><span>${L('Skreśl zera:', 'Cross out zeros:')}</span><button data-x="redenom" data-f="10">10 → 1</button><button data-x="redenom" data-f="100">100 → 1</button></div>`}` : ''}</details>`;
+}
+function tools(s) {
+  return `<div class="tools"><button data-x="undo"${s.actions.length ? '' : ' disabled'}>${L('Cofnij krok', 'Undo step')} <kbd>U</kbd></button><button data-x="undo-round"${s.actions.length ? '' : ' disabled'}>${L('Cofnij rundę', 'Undo round')}</button>${s.phase === 'done' || s.phase === 'orders' || X.ui.audit ? '' : `<button data-x="audit">${L('Audyt', 'Audit')}</button>`}<button data-x="export">${L('Zapisz do pliku', 'Save to file')}</button><button data-x="home">${L('Wyjdź', 'Exit')}</button></div>${s.phase === 'done' ? '' : bank(s)}<label class="ck"><input type="checkbox" data-x="showM"${X.ui.showM !== false ? ' checked' : ''}> ${L('Pokazuj klasie ilość pieniądza w obiegu', 'Show the class how much money is in circulation')}</label>`;
+}
+function wallets(s) { const p = C.stats.price(s); return `<table class="cash wal"><thead><tr><th>${L('Grupa', 'Group')}</th><th>${L('Gotówka', 'Cash')}</th><th>${L('W marchewkach', 'In carrots')}</th><th>${L('Spiżarnia', 'Pantry')}</th><th>${L('Zadowolenie', 'Happiness')}</th></tr></thead><tbody>${s.config.groups.map(g => `<tr><td>${P().badge(g.id)} ${esc(g.name)}</td><td>${kb(s.cash[g.id])}</td><td>${p ? nf(s.cash[g.id] / p, 1) : '–'}</td><td>${s.carrots[g.id]}</td><td>${nf(s.happiness[g.id]).replace('-', '−')}</td></tr>`).join('')}</tbody></table><p class="tiny">${L('Kasa farmy: ', 'Farm till: ') + kb(s.farmCash)} · ${L('razem w obiegu: ', 'total in circulation: ') + kb(g$.M(s))}</p>`; }
+
+function render(s) {
+  S = s; const k = [s.actions.filter(a => !/_ORDER$/.test(a.type)).length, s.phase, X.ui.audit, X.linked, X.peek, C.getLang(), X.ui.tab, X.ui.showM].join('|');
+  if (k !== key) {
+    const sameOrders = s.phase === 'orders' && key.split('|')[1] === 'orders'; if (!sameOrders) { draft = {}; msg = {}; } key = k; armed = false;
+    el.innerHTML = `<div class="ph"><b>${L('Panel nauczyciela', 'Teacher panel')}</b><span>${L('Runda', 'Round')} ${s.round}/${s.config.rounds}</span>${X.linked ? `<em>${L('Rzutnik połączony', 'Projector connected')}</em>` : `<button data-x="window" title="${L('Drugie okno na ekran rzutnika', 'A second window for the projector screen')}">${L('Okno rzutnika', 'Projector window')}</button><button data-x="close" aria-label="${L('Ukryj panel', 'Hide panel')}">✕</button>`}</div><div class="pb"><div class="main">${X.ui.audit ? '' : `<button class="go next" data-x="next"><span>${nextLabel(s)}</span> <kbd>N</kbd></button><p class="warn" role="status" hidden></p>`}${phase(s)}</div><div class="side">${X.linked && s.phase !== 'done' ? wallets(s) : ''}${tools(s)}</div></div>`;
+    if (s.phase === 'orders' && !X.ui.audit && !sameOrders) { const i = $('input[data-o]'); if (i) i.focus({ preventScroll: true }); } else if (X.ui.audit === 'count') $('input[data-a]').focus();
+  }
+  if (s.phase === 'orders' && !X.ui.audit) s.config.groups.forEach(g => mark(g.id));
+}
+function mark(id) {
+  const st = $(`.or[data-g="${id}"] .st`); if (!st) return; const m = msg[id], o = S.orders[id];
+  st.className = 'st' + (m ? ' bad' : o ? ' ok' : ''); st.textContent = m || (!o ? '' : o.qty || masked() ? L('✓ złożone', '✓ in') : L('✓ nie kupuje', '✓ not buying'));
+}
+const field = (id, k) => $(`input[data-o="${id}"][data-k="${k}"]`);
+/** Zatwierdza wiersz. Zwraca true, gdy zlecenie przyjęte. fix: drugi Enter zmniejsza ilość do możliwej. */
+function submit(id, fix) {
+  const q = field(id, 0).value, p = field(id, 1).value; if (q === '') return false;
+  const o = { groupId: id, qty: +q, maxPrice: +q ? +p : 0 }; if (o.qty && p === '') return false;
+  const same = S.orders[id]; if (same && same.qty === o.qty && same.maxPrice === o.maxPrice) { if (msg[id]) { delete msg[id]; mark(id); } return true; }
+  const bad = g$.orderProblem(S, o);
+  if (bad === 'cash') {
+    const can = Math.floor(S.cash[id] / o.maxPrice);
+    if (fix && msg[id] && can > 0) { field(id, 0).value = can; draft[id] = [String(can), p]; delete msg[id]; return submit(id); }
+    msg[id] = can > 0 ? (masked() ? L('Za mało gotówki. Enter: zmniejsz ilość', 'Not enough cash. Enter: reduce the quantity') : L('Za mało gotówki. Enter: zmień na ', 'Not enough cash. Enter: change to ') + can) : L('Grupa nie ma tyle na jedną sztukę', 'The group cannot afford even one'); if (S.orders[id]) X.dispatch({ type: 'CANCEL_ORDER', groupId: id }); mark(id); return false;
+  }
+  if (bad) { msg[id] = L('Sprawdź liczby', 'Check the numbers'); mark(id); return false; }
+  delete msg[id]; X.dispatch({ type: 'SUBMIT_ORDER', order: o }); return true;
+}
+function keys(e) {
+  const i = e.target; if (e.key !== 'Enter') return;
+  if (i.dataset.o) {
+    e.preventDefault(); const id = +i.dataset.o; if (i.dataset.k === '0' && +i.value !== 0 && field(id, 1).value === '') { field(id, 1).focus(); return; }
+    if (submit(id, true)) { const n = S.config.groups.find(g => g.id > id && !S.orders[g.id]) || S.config.groups.find(g => !S.orders[g.id]); if (n) { field(n.id, 0).focus(); field(n.id, 0).select(); } else $('.next').focus(); }
+  } else if (i.dataset.a) { e.preventDefault(); const n = field2(+i.dataset.a + 1); if (n) n.focus(); else $('[data-x="audit-check"]').focus(); }
+}
+const field2 = id => $(`input[data-a="${id}"]`);
+function input(e) { const i = e.target; if (i.inputMode !== 'numeric' && i.getAttribute('inputmode') !== 'numeric') return; const v = i.value.replace(/\D/g, ''); if (v !== i.value) i.value = v; if (i.dataset.o) { const id = +i.dataset.o; draft[id] = [field(id, 0).value, field(id, 1).value]; if (msg[id]) { delete msg[id]; mark(id); } } }
+function leave(e) { const i = e.target; if (!i.dataset || !i.dataset.o || S.phase !== 'orders') return; const id = i.dataset.o, to = e.relatedTarget; if (to && to.dataset && to.dataset.o === id) return; submit(+id); }
+function change(e) {
+  const x = e.target.dataset && e.target.dataset.x; if (x === 'peek') X.set({ peek: e.target.checked }); if (x === 'showM') X.setUi({ showM: e.target.checked }); if (x === 'pick') X.set({ pick: +e.target.value });
+}
+function warn(t) { const w = $('.warn'); if (w) { w.hidden = !t; w.textContent = t; } }
+/** Następna faza (N, przycisk). */
+function next() {
+  const s = S; if (X.ui.audit) { if (X.ui.audit === 'done') X.setUi({ audit: null }); return; }
+  if (s.phase === 'orders') {
+    s.config.groups.forEach(g => { if (field(g.id, 0)) submit(g.id); });
+    const left = S.config.groups.filter(g => !S.orders[g.id]); if (left.length && !armed) { armed = true; warn(L('Brakuje zleceń: ', 'Missing orders: ') + left.map(g => g.name).join(', ') + '. ' + L('Naciśnij jeszcze raz, żeby rozliczyć bez nich.', 'Press again to clear the market without them.')); return; }
+    X.dispatch({ type: 'SETTLE' }); return;
+  }
+  if (s.phase === 'wages') X.dispatch({ type: 'PAY_WAGES' }); else if (s.phase === 'settle') X.dispatch({ type: 'EAT' }); else if (s.phase === 'event' && !s.eventDone) X.dispatch({ type: 'RUN_EVENT', to: X.pick || C.scenarios.suggested(s) });
+  else if (s.phase === 'done') X.setUi({ tab: ((X.ui.tab || 0) + 1) % C.summary.tabs(s).length }); else X.dispatch({ type: 'NEXT' });
+}
+function click(e) {
+  const b = e.target.closest('[data-x]'); if (e.target.closest('summary')) { const d = e.target.closest('details'); open = d.open ? '' : d.dataset.d; } if (!b || b.tagName !== 'BUTTON') return; const x = b.dataset.x;
+  if (x === 'next') next(); else if (x === 'window') X.openProjector(); else if (x === 'close') X.togglePanel(false); else if (x === 'undo') X.undo('step'); else if (x === 'undo-round') X.undo('round'); else if (x === 'export') C.store.exportGame(S); else if (x === 'home') X.home(); else if (x === 'png') X.png();
+  else if (x === 'sample') { draft = {}; msg = {}; S.config.groups.forEach(g => { const o = C.bots.human(S, g.id); field(g.id, 0).value = o.qty; field(g.id, 1).value = o.qty ? o.maxPrice : ''; draft[g.id] = [String(o.qty), String(o.qty ? o.maxPrice : '')]; }); S.config.groups.forEach(g => submit(g.id)); $('.next').focus(); }
+  else if (x === 'audit') X.setUi({ audit: 'count' }); else if (x === 'audit-end') X.setUi({ audit: null });
+  else if (x === 'audit-check') { const c = {}; $$('input[data-a]').forEach(i => { if (i.value !== '') c[i.dataset.a] = +i.value; }); X.dispatch({ type: 'AUDIT', counted: c }, { audit: 'done' }); }
+  else if (x === 'print') { const f = b.closest('form'), n = +f.amt.value, to = f.to.value; if (!n) { f.amt.focus(); return; } open = ''; X.dispatch({ type: 'PRINT_MONEY', amount: n, to: /\d/.test(to) ? +to : to, series: f.ser.value }); }
+  else if (x === 'supply') X.dispatch({ type: 'SUPPLY_SHOCK', factor: +b.dataset.f }); else if (x === 'redenom') { open = ''; X.dispatch({ type: 'REDENOMINATE', ratio: +b.dataset.f, newSeries: C.scenarios.freeSeries(S) }); }
+}
+C.teacher = { mount, render, next, nextLabel, handout, reset: () => { key = ''; } };
+})(window);
+
+</script>
+<script>
+/* CappySimCoin – ekran startowy: konfiguracja, scenariusze, planer druku i pomoc. */
+(function (G) {
+'use strict';
+const C = G.CSC = G.CSC || {}, { L, nf, esc, pick, carrots } = C, g$ = C.game, A = C.art;
+let el = null, X = null, view = 'setup', plan = null, what = null, zoom = 0;
+const cfg = () => X.config;
+const defaults = () => ({ groups: C.NAMES.slice(0, 6).map((n, i) => ({ id: i + 1, name: pick(n) })), startCash: 100, supply: 9, rounds: 6, scenarioId: 'helicopter', extra: false });
+const ART = { stable: { type: 'quiet' }, helicopter: { type: 'PRINT_MONEY', pct: 50, to: 'all', series: 'B' }, pride: { type: 'PRINT_MONEY', to: 'one', series: 'B' }, hyper: { type: 'PRINT_MONEY', pct: 100, to: 'all', series: 'C' }, drought: { type: 'SUPPLY_SHOCK', factor: .5 }, redenomination: { type: 'REDENOMINATE' } };
+const n1 = (n, pl, en) => C.count(n, pl, en), sheetsN = n => n1(n, ['arkusz', 'arkusze', 'arkuszy'], ['sheet', 'sheets']), pcs = n => n1(n, ['sztuka', 'sztuki', 'sztuk'], ['piece', 'pieces']);
+
+function mount(root, api) { el = root; X = api; el.addEventListener('click', click); el.addEventListener('input', input); el.addEventListener('change', change); }
+const stepper = (k, label, v, a, b, hint) => `<div class="stp"><span id="l-${k}">${label}</span><div role="group" aria-labelledby="l-${k}"><button data-s="${k}" data-d="-1" aria-label="${L('mniej', 'less')}"${v <= a ? ' disabled' : ''}>−</button><output>${nf(v)}</output><button data-s="${k}" data-d="1" aria-label="${L('więcej', 'more')}"${v >= b ? ' disabled' : ''}>+</button></div>${hint ? `<small>${hint}</small>` : ''}</div>`;
+
+function top() { return `<header class="top"><button class="logo" data-h="home">${C.projector.carrotIcon}<b>CappySimCoin</b></button><nav><button data-h="help">${L('Jak grać', 'How to play')}</button><button data-h="motion" aria-pressed="${!X.motion}">${L('Mniej ruchu', 'Less motion')}</button><button data-h="lang" lang="${L('en', 'pl')}">${L('English', 'Polski')}</button></nav></header>`; }
+const foot = () => `<footer class="ft">© 2026 <a href="https://cappysoft.pl/" target="_blank" rel="noopener">CappySoft.pl</a> · ${L('licencja MIT', 'MIT licence')} · ${L('działa offline, bez kont', 'works offline, no accounts')}</footer>`;
+function render() { if (view === 'print') return printView(); if (view === 'help') return help(); setup(); }
+
+function setup() {
+  const c = cfg(), l = g$.LIMITS, saved = X.saved(), Q = g$.defaultSupply(c.groups.length);
+  el.innerHTML = top() + `<main class="set"><section class="hello"><svg viewBox="0 -18 100 148" aria-hidden="true">${A.bust({ hat: 'straw', mood: 'happy', scarf: '#d9480f' })}</svg><div><h1>${L('Rynek, na którym klasa sama robi inflację', 'A market where the class makes its own inflation')}</h1><p>${L('Grupy płacą wydrukowanymi kapibucksami za marchewki. Ceny wynikają tylko z ich zleceń.', 'Groups pay for carrots with printed capybucks. Prices come only from their orders.')}</p>${saved ? `<div class="resume"><button class="go" data-h="resume">${saved.phase === 'done' ? L('Wróć do podsumowania', 'Back to the summary') : L('Wróć do gry, runda ', 'Resume the game, round ') + saved.round}</button></div>` : ''}</div></section>
+<section class="scs"><h2>${L('1. Wybierz scenariusz', '1. Choose a scenario')}</h2><div class="scg" role="radiogroup" aria-label="${L('Scenariusz', 'Scenario')}">${C.scenarios.LIST.map(s => `<button class="sc" role="radio" aria-checked="${s.id === c.scenarioId}" data-sc="${s.id}">${C.eventArt(ART[s.id])}<b>${pick(s.title)}</b><span>${pick(s.sub)}</span></button>`).join('')}</div></section>
+<section class="opt"><h2>${L('2. Ustaw grę', '2. Set up the game')}</h2><div class="stps">${stepper('groups', L('Grupy', 'Groups'), c.groups.length, ...l.groups)}${stepper('rounds', L('Rundy', 'Rounds'), c.rounds, ...l.rounds, c.rounds * 4 + 15 > 45 ? L('Dłużej niż 45 minut', 'Longer than 45 minutes') : L('Około ', 'About ') + (c.rounds * 4 + 15) + ' min')}${stepper('supply', L('Marchewki na rundę', 'Carrots per round'), c.supply, ...l.supply, c.supply === Q ? L('Zalecane', 'Recommended') : L('Zalecane: ', 'Recommended: ') + Q)}${stepper('startCash', L('Kwota startowa, KB', 'Starting cash, KB'), c.startCash, ...l.startCash)}</div><div class="names">${c.groups.map((g, i) => `<label>${C.projector.badge(g.id)}<input data-n="${i}" maxlength="18" value="${esc(g.name)}" aria-label="${L('Nazwa grupy', 'Group name')} ${g.id}"></label>`).join('')}</div></section>
+<section class="act"><h2>${L('3. Wydrukuj i zagraj', '3. Print and play')}</h2><div class="btns"><button data-h="print">${L('Planer druku', 'Print planner')}</button><button class="go" data-h="start">${L('Zacznij grę', 'Start the game')}</button><label class="file">${L('Wczytaj grę z pliku', 'Load a game file')}<input type="file" accept=".json,application/json" data-h="file"></label></div></section></main>` + foot();
+}
+function help() {
+  const li = a => a.map(x => `<li>${x}</li>`).join('');
+  el.innerHTML = top() + `<main class="help"><button class="lnk" data-h="home">← ${L('Wróć', 'Back')}</button><h1>${L('Jak grać', 'How to play')}</h1><div class="cols"><section><h2>${L('Przed lekcją', 'Before the lesson')}</h2><ol>${li([L('Wybierz scenariusz i liczbę grup, a potem otwórz planer druku.', 'Choose a scenario and the number of groups, then open the print planner.'), L('Wydrukuj arkusze i potnij je po liniach. Serię A trzymaj w kasie, a pozostałe w kopercie „Bank”.', 'Print the sheets and cut along the lines. Keep series A in the till and the rest in a “Bank” envelope.'), L('Wybierz kasjera farmy, a w każdej grupie skarbnika.', 'Choose a farm cashier, and a treasurer in each group.'), L('Masz rozszerzony pulpit? W panelu kliknij „Okno rzutnika” i przeciągnij je na drugi ekran.', 'Using an extended desktop? Click “Projector window” in the panel and drag it to the second screen.')])}</ol></section><section><h2>${L('Jedna runda, czyli rok', 'One round, which is one year')}</h2><ol>${li([`<b>${L('Wypłata.', 'Payday.')}</b> ` + L('Kasjer rozdaje kwoty z ekranu. W rundzie 1 to pieniądze startowe.', 'The cashier hands out the amounts on screen. In round 1 this is the starting money.'), `<b>${L('Zlecenia.', 'Orders.')}</b> ` + L('Każda grupa pisze, ile marchewek chce i ile najwyżej zapłaci za sztukę. Wpisujesz to w panelu.', 'Each group writes how many carrots it wants and the most it will pay for one. You type this into the panel.'), `<b>${L('Rynek.', 'Market.')}</b> ` + L('Marchewki dostają ci, którzy dają najwięcej. Wszyscy płacą tyle, ile zaoferował ostatni, kto się załapał.', 'Carrots go to the highest offers. Everyone pays what the last successful buyer offered.'), `<b>${L('Jedzenie.', 'Meal.')}</b> ` + L('Grupa oddaje 1 żeton i zyskuje punkt. Bez marchewki traci punkt. Nadwyżka zostaje w spiżarni.', 'A group hands in 1 token and gains a point. Without a carrot it loses one. Spare carrots stay in the pantry.'), `<b>${L('Wydarzenie.', 'Event.')}</b> ` + L('Odkrywasz kartę. Jej skutek widać w cenach w następnej rundzie.', 'You reveal a card. Its effect shows in the prices next round.')])}</ol></section><section><h2>${L('Klawisze', 'Keys')}</h2><ul class="keys">${[['N', L('następny krok', 'next step')], ['U', L('cofnij krok', 'undo step')], ['T', L('pokaż lub ukryj panel', 'show or hide the panel')], ['F', L('pełny ekran', 'full screen')]].map(([k, t]) => `<li><kbd>${k}</kbd> ${t}</li>`).join('')}</ul><h2>${L('Punkty na koniec', 'Final points')}</h2><p>${L('Zadowolenie, punkt za audyt, marchewki w spiżarni i oszczędności: tyle punktów, ile marchewek grupa kupi za gotówkę po ostatniej cenie.', 'Happiness, the audit point, carrots in the pantry and savings: one point for each carrot the group’s cash can buy at the last price.')}</p></section><section><h2>${L('Dobrze wiedzieć', 'Good to know')}</h2><ul>${li([L('Chcesz rundę próbną? Zagrajcie rundę 1, a potem kliknij „Cofnij rundę”.', 'Want a practice round? Play round 1, then click “Undo round”.'), L('Gra zapisuje się po każdym kroku. Po odświeżeniu strony wróci w to samo miejsce.', 'The game is saved after every step. After a page refresh it returns to the same place.'), L('To uproszczony model. Prawdziwe ceny zależą też m.in. od kredytów, podatków, kursu walut i oczekiwań ludzi.', 'This is a simplified model. Real prices also depend on credit, taxes, exchange rates and what people expect.'), L('Kapibucksy są tylko do zabawy w klasie. Nie są środkiem płatniczym.', 'Capybucks are only for classroom play. They are not legal tender.')])}</ul></section></div></main>` + foot();
+}
+
+function printView() {
+  const c = cfg(); if (!plan) { plan = C.planner.plan(c); what = what || { notes: {}, tokens: true, orders: true, cards: true, events: true }; const n = {}; Object.keys(plan.notes).forEach(k => { n[k] = what.notes[k] !== false; }); what.notes = n; }
+  const all = C.sheets.build(c, plan, what), row = (k, on, t, sub, n) => `<label class="pr"><input type="checkbox" data-w="${k}"${on ? ' checked' : ''}><span><b>${t}</b><small>${sub}</small></span><em>${sheetsN(n)}</em></label>`;
+  const denom = r => Object.entries(r).map(([d, n]) => `${n}×${nf(d)}`).join(', ');
+  el.innerHTML = top() + `<main class="plan"><section class="pl-l"><button class="lnk" data-h="home">← ${L('Wróć do ustawień', 'Back to setup')}</button><h1>${L('Planer druku', 'Print planner')}</h1><p>${pick(C.scenarios.byId(c.scenarioId).title)} · ${n1(c.groups.length, ['grupa', 'grupy', 'grup'], ['group', 'groups'])} · ${n1(c.rounds, ['runda', 'rundy', 'rund'], ['round', 'rounds'])}. ${L('Liczby zawierają 20% rezerwy.', 'Numbers include a 20% reserve.')}</p>
+${Object.entries(plan.notes).map(([k, r]) => row('n' + k, what.notes[k], L('Banknoty, seria ', 'Notes, series ') + k + ' <i class="sw">' + `<svg viewBox="0 0 24 12"><rect width="24" height="12" rx="2" fill="${A.fillOf(k)}"/></svg></i>`, (k === 'A' ? L('Kasa farmy i drobne do wymiany. ', 'Farm till and small change. ') : L('Koperta „Bank”. ', '“Bank” envelope. ')) + denom(r), plan.sheets.notes[k])).join('')}
+${row('tokens', what.tokens, L('Żetony marchewek', 'Carrot tokens'), pcs(plan.tokens) + '. ' + L('Zjedzone żetony wracają do farmy, więc możesz wydrukować mniej.', 'Eaten tokens go back to the farm, so you can print fewer.'), plan.sheets.tokens)}${row('orders', what.orders, L('Zlecenia kupna', 'Order slips'), L('Po jednym na grupę i rundę', 'One per group and round'), plan.sheets.orders)}${row('cards', what.cards, L('Karty gospodarstw', 'Household cards'), L('Po jednej na grupę', 'One per group'), plan.sheets.cards)}${plan.events ? row('events', what.events, L('Karty wydarzeń', 'Event cards'), L('Dla nauczyciela, nie pokazuj klasie przed grą', 'For the teacher; do not show the class before the game'), plan.sheets.events) : ''}
+<label class="pr"><input type="checkbox" data-w="extra"${c.extra ? ' checked' : ''}><span><b>${L('Zapas na własny dodruk', 'Spare notes for your own printing')}</b><small>${L('Dodatkowa seria na wydarzenie spoza scenariusza', 'An extra series for an event outside the scenario')}</small></span></label>
+<div class="btns"><button class="go" data-h="do-print"${all.length ? '' : ' disabled'}>${L('Drukuj', 'Print')} · ${sheetsN(all.length)}</button></div><p class="tiny">${L('A4, jednostronnie, skala 100%. Działa też „dopasuj do strony”: wszystko będzie wtedy trochę mniejsze, ale równe. Kolor nie jest potrzebny, serie różnią się wzorem.', 'A4, single-sided, 100% scale. “Fit to page” works too: everything is then slightly smaller but even. Colour is not needed; each series has its own pattern.')}</p></section><section class="prev" aria-label="${L('Podgląd arkuszy', 'Sheet preview')}">${all.slice(0, 60).map((h, i) => `<div class="th"><div>${h}</div></div>`).join('')}${all.length > 60 ? `<p>${L('i jeszcze ', 'and ')}${sheetsN(all.length - 60)}${L('', ' more')}</p>` : ''}</section></main>` + foot();
+}
+function doPrint() { const p = document.getElementById('print'); p.innerHTML = C.sheets.build(cfg(), plan, what).join(''); document.body.classList.add('printing'); const end = () => { document.body.classList.remove('printing'); p.innerHTML = ''; window.removeEventListener('afterprint', end); }; window.addEventListener('afterprint', end); setTimeout(() => window.print(), 60); }
+
+const put = (o, keep) => { X.setConfig(Object.assign({}, cfg(), o)); plan = null; if (!keep) redraw(); };
+/** Rysuje od nowa, zachowując miejsce na stronie i zaznaczony element. */
+function redraw() { const a = document.activeElement, q = a && a.dataset ? Object.entries(a.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('') : '', y = window.scrollY; render(); window.scrollTo(0, y); if (q) { const n = el.querySelector(q); if (n) { n.focus({ preventScroll: true }); } } }
+function click(e) {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, c = cfg();
+  if (d.sc) return put({ scenarioId: d.sc });
+  if (d.s) {
+    const [a, z] = g$.LIMITS[d.s];
+    if (d.s === 'groups') { const n = Math.max(a, Math.min(z, c.groups.length + +d.d)), g = c.groups.slice(0, n); while (g.length < n) g.push({ id: g.length + 1, name: pick(C.NAMES[g.length]) }); return put({ groups: g, supply: c.supply === g$.defaultSupply(c.groups.length) ? g$.defaultSupply(n) : c.supply }); }
+    return put({ [d.s]: Math.max(a, Math.min(z, c[d.s] + +d.d * (d.s === 'startCash' ? 10 : 1))) });
+  }
+  const h = d.h; if (h === 'home') { view = 'setup'; render(); window.scrollTo(0, 0); } else if (h === 'print' || h === 'help') { view = h; render(); window.scrollTo(0, 0); } else if (h === 'lang') X.setLang(L('en', 'pl')); else if (h === 'motion') X.setMotion(!X.motion); else if (h === 'start') X.start(); else if (h === 'resume') X.resume(); else if (h === 'do-print') doPrint();
+}
+function input(e) { const i = e.target; if (i.dataset.n !== undefined) { const g = cfg().groups.map((x, k) => k === +i.dataset.n ? { id: x.id, name: i.value } : x); put({ groups: g }, true); } }
+function change(e) {
+  const i = e.target; if (i.dataset.h === 'file' && i.files[0]) { X.importFile(i.files[0]); i.value = ''; }
+  const w = i.dataset.w; if (!w) return; if (w === 'extra') return put({ extra: i.checked }); if (/^n[A-Z]$/.test(w)) what.notes[w[1]] = i.checked; else what[w] = i.checked; redraw();
+}
+/** Domyślne nazwy grup idą za językiem, własne zostają. */
+const translate = (c, from) => Object.assign({}, c, { groups: c.groups.map((g, i) => C.NAMES[i].includes(g.name) ? { id: g.id, name: pick(C.NAMES[i]) } : g) });
+C.setup = { mount, render, defaults, translate, planFor: c => C.planner.plan(c), home: () => { view = 'setup'; plan = null; render(); } };
+})(window);
+
+</script>
+<script>
+/* CappySimCoin – spina całość: stan, zapis, klawisze i okno rzutnika. */
+(function (G) {
+'use strict';
+const C = G.CSC, { L } = C, g$ = C.game, S = C.store, PROJ = location.hash === '#rzutnik' || location.hash === '#projector';
+const prefs = S.prefs(), nav = (navigator.language || 'pl').toLowerCase();
+C.setLang(prefs.lang || (nav.startsWith('pl') ? 'pl' : 'en'));
+document.body.insertAdjacentHTML('afterbegin', C.art.defs());
+const $ = id => document.getElementById(id), stage = $('stage'), panel = $('panel'), home = $('home');
+let state = null, last = null, child = null;
+const calm = () => prefs.motion === undefined ? !matchMedia('(prefers-reduced-motion: reduce)').matches : prefs.motion;
+const say = (t, ms = 5000) => { const b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { b.hidden = true; }, ms); };
+const htmlLang = () => { document.documentElement.lang = C.getLang(); document.body.classList.toggle('calm', !X.motion); };
+const fullscreen = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+let rs; window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => C.projector.resize(), 120); });
+
+/* ---------- okno rzutnika ---------- */
+const X = { motion: calm(), ui: {}, linked: false, peek: false, pick: null };
+if (PROJ) {
+  document.body.className = 'is-proj'; stage.hidden = false; htmlLang(); C.projector.mount(stage); document.title = 'CappySimCoin · ' + L('rzutnik', 'projector');
+  const wait = $('waiting'), idle = () => { wait.hidden = false; wait.innerHTML = `<svg viewBox="0 -18 100 148">${C.art.bust({ hat: 'straw', mood: 'calm', scarf: '#d9480f' })}</svg><h1>CappySimCoin</h1><p>${L('Zaraz zaczynamy. Naciśnij F, żeby włączyć pełny ekran.', 'Starting soon. Press F for full screen.')}</p>`; }; idle();
+  let langNow = C.getLang(), had = null;
+  const net = S.link(m => {
+    if (m.t === 'who') net.send({ t: 'hello' });
+    if (m.t === 'idle') { had = null; C.projector.mount(stage); idle(); }
+    if (m.t === 'state') { C.setLang(m.lang); X.motion = m.motion; htmlLang(); if (m.lang !== langNow || had !== m.game) { langNow = m.lang; had = m.game; C.projector.mount(stage); } wait.hidden = true; C.projector.show(m); }
+  });
+  net.send({ t: 'hello' }); window.addEventListener('pagehide', () => net.send({ t: 'bye' }));
+  document.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (k === 'f') fullscreen(); else if (k === 'n' || k === 'u' || k === 't') net.send({ t: 'key', k }); });
+  return;
+}
+
+/* ---------- okno nauczyciela ---------- */
+const net = S.link(m => {
+  if (m.t === 'hello') { if (!X.linked) { X.linked = true; X.peek = false; } layout(); if (state) { refresh(true); } else net.send({ t: 'idle' }); }
+  if (m.t === 'bye' && X.linked) { X.linked = false; X.peek = false; layout(); if (state) refresh(true); }
+  if (m.t === 'key' && state) hot(m.k);
+});
+setInterval(() => { if (X.linked && net.closed()) { X.linked = false; X.peek = false; layout(); if (state) refresh(true); } }, 1500);
+
+/** Lista wypłat jest znana, zanim nauczyciel je zatwierdzi: to ta sama akcja policzona na próbę. */
+X.desk = () => state && state.phase === 'wages' ? g$.reduce(state, { type: 'PAY_WAGES' }).wages.list : null;
+function refresh(jump) {
+  const m = { t: 'state', game: state.seed, view: g$.publicView(state), ui: X.ui, desk: X.desk(), lang: C.getLang(), motion: X.motion, jump: !!jump };
+  if (X.linked) net.send(m); else C.projector.show(m);
+  C.teacher.render(state); dock();
+}
+function dock() {
+  const d = stage.querySelector('.dock'); if (!d) return;
+  d.innerHTML = `<button data-dock="n" class="go" title="${C.teacher.nextLabel(state)}">${L('Dalej', 'Next')} <kbd>N</kbd></button><button data-dock="t" aria-expanded="${!panel.hidden}">${L('Panel', 'Panel')} <kbd>T</kbd></button><button data-dock="f" aria-label="${L('Pełny ekran', 'Full screen')}"><kbd>F</kbd></button>`;
+}
+function layout() {
+  const on = !!state; home.hidden = on; stage.hidden = !on || X.linked; if (!on) panel.hidden = true; else if (X.linked) panel.hidden = false;
+  document.body.className = (on ? 'in-game' : 'at-home') + (X.linked ? ' two' : ''); htmlLang();
+}
+X.dispatch = (a, ui) => {
+  const was = state; try { state = g$.reduce(state, a); } catch (e) { say(L('Tego nie można teraz zrobić.', 'That cannot be done right now.')); return; }
+  if (!S.save(state)) say(L('Przeglądarka nie zapisuje gry. Zapisz ją do pliku.', 'The browser is not saving the game. Save it to a file.'), 9000);
+  if (ui) Object.assign(X.ui, ui); X.last = null; autoPanel(was, state); refresh();
+};
+/** W jednym oknie panel wysuwa się na czas wpisywania zleceń, a chowa na czas licytacji. */
+function autoPanel(a, b) { if (X.linked) return; if (a.phase !== b.phase) { if (b.phase === 'orders') panel.hidden = false; else if (b.phase === 'settle' || b.phase === 'done' || (b.phase === 'event')) panel.hidden = true; } }
+X.setUi = u => { Object.assign(X.ui, u); if (u.showM !== undefined) { prefs.showM = u.showM; S.setPrefs(prefs); } if (u.audit === 'count' && !X.linked) panel.hidden = false; refresh('tab' in u ? false : true); };
+X.set = o => { Object.assign(X, o); C.teacher.render(state); };
+X.togglePanel = v => { if (X.linked) return; panel.hidden = v === undefined ? !panel.hidden : !v; dock(); if (!panel.hidden) { const i = panel.querySelector('input[data-o], .next'); if (i) i.focus(); } };
+X.undo = scope => {
+  if (!state.actions.length) return; const to = g$.undo(state, scope);
+  const go = () => { X.ui.audit = null; if (state.phase === 'done') X.ui.tab = 0; state = to; S.save(state); refresh(true); C.teacher.reset(); C.teacher.render(state); };
+  if (scope === 'step') { const a = state.actions[state.actions.length - 1].type; go(); say(L('Cofnięto: ', 'Undone: ') + ({ PAY_WAGES: L('wypłata. Odbierzcie banknoty.', 'payday. Take the notes back.'), SUBMIT_ORDER: L('ostatnie zlecenie', 'the last order'), CANCEL_ORDER: L('ostatnie zlecenie', 'the last order'), SETTLE: L('rozliczenie. Zlecenia czekają na poprawkę.', 'the market. The orders are ready to correct.'), EAT: L('jedzenie. Oddajcie żetony.', 'the meal. Give the tokens back.'), NEXT: L('przejście dalej', 'moving on'), RUN_EVENT: L('wydarzenie', 'the event'), PRINT_MONEY: L('dodruk', 'printing'), SUPPLY_SHOCK: L('zmiana zbiorów', 'the harvest change'), REDENOMINATE: L('denominacja', 'the redenomination'), AUDIT: L('audyt', 'the audit') })[a]); return; }
+  ask(L('Cofnąć do początku rundy ', 'Go back to the start of round ') + to.round + '?', `<p>${L('Tyle grupy powinny wtedy mieć w ręku:', 'This is what the groups should then be holding:')}</p><table class="cash"><tbody>${to.config.groups.map(g => `<tr><td>${C.projector.badge(g.id)} ${C.esc(g.name)}</td><td><b>${C.kb(to.cash[g.id])}</b></td><td>${C.carrots(to.carrots[g.id])}</td></tr>`).join('')}</tbody></table>`, L('Cofnij rundę', 'Undo round'), go);
+};
+function ask(title, html, yes, fn) { const d = $('dlg'); d.innerHTML = `<h2>${title}</h2>${html}<div class="btns"><button class="go" value="1">${yes}</button><button value="0">${L('Anuluj', 'Cancel')}</button></div>`; d.onclick = e => { const b = e.target.closest('button'); if (b) { d.close(); if (b.value === '1') fn(); } }; d.showModal(); }
+X.home = () => { state = null; layout(); C.setup.home(); net.send({ t: 'idle' }); };
+X.openProjector = () => { child = window.open(location.href.split('#')[0] + '#rzutnik', 'cappysimcoin-rzutnik', 'popup,width=1280,height=720'); if (!child) return say(L('Przeglądarka zablokowała okno. Zezwól na wyskakujące okna i spróbuj ponownie.', 'The browser blocked the window. Allow pop-ups and try again.'), 8000); net.setPeer(child); };
+X.png = () => C.summary.png(state).then(b => S.download('cappysimcoin-' + S.stamp() + '.png', b), () => say(L('Nie udało się zapisać obrazka.', 'Could not save the image.')));
+
+/* ---------- ekran startowy ---------- */
+function goodConfig(c) { try { g$.create(c, 1); return c.groups.length ? c : null; } catch (e) { return null; } }
+X.config = goodConfig(prefs.config) || C.setup.defaults();
+X.setConfig = c => { X.config = c; prefs.config = c; S.setPrefs(prefs); };
+X.setLang = l => { C.setLang(l); prefs.lang = l; X.setConfig(C.setup.translate(X.config)); htmlLang(); C.setup.render(); };
+X.setMotion = v => { X.motion = prefs.motion = v; S.setPrefs(prefs); htmlLang(); C.setup.render(); };
+let cache; X.saved = () => cache === undefined ? (cache = S.load()) : cache;
+function begin(s) { state = s; cache = undefined; X.ui = { audit: null, tab: 0, showM: prefs.showM !== false }; X.pick = null; layout(); C.projector.mount(stage); C.teacher.reset(); S.save(s); refresh(true); }
+X.start = () => {
+  const go = () => { const c = g$.clone(X.config); c.groups.forEach((g, i) => { g.name = g.name.trim() || C.pick(C.NAMES[i]); }); const seed = crypto.getRandomValues(new Uint32Array(1))[0]; begin(g$.create(c, seed, C.setup.planFor(c).notes)); if (!X.linked) panel.hidden = true; dock(); };
+  const s = X.saved(); if (s && s.phase !== 'done' && s.actions.length) ask(L('Zacząć nową grę?', 'Start a new game?'), `<p>${L('Niedokończona gra z rundy ', 'The unfinished game in round ')}${s.round}${L(' zostanie zastąpiona.', ' will be replaced.')}</p>`, L('Zacznij nową', 'Start new'), go); else go();
+};
+X.resume = () => begin(S.load());
+X.importFile = f => S.importGame(f).then(s => begin(s), () => say(L('Tego pliku nie da się wczytać. Wybierz plik .cappycoin.json zapisany w CappySimCoin.', 'This file cannot be loaded. Choose a .cappycoin.json file saved in CappySimCoin.'), 8000));
+
+function hot(k) { if ($('dlg').open || C.projector.busy() && k === 'n') return; if (k === 'n') C.teacher.next(); else if (k === 'u') X.undo('step'); else if (k === 't') X.togglePanel(); }
+document.addEventListener('keydown', e => {
+  if (!state || e.ctrlKey || e.metaKey || e.altKey) return; const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
+  if (e.key === 'Escape' && typing) { e.target.blur(); return; } const k = e.key.toLowerCase(); if (typing && !(e.target.getAttribute('inputmode') === 'numeric')) return;
+  if ('nutf'.includes(k) && k.length === 1) { e.preventDefault(); if (k === 'f') fullscreen(); else hot(k); }
+});
+stage.addEventListener('click', e => { const b = e.target.closest('[data-dock]'), t = e.target.closest('[data-tab]'); if (b) { if (b.dataset.dock === 'f') fullscreen(); else hot(b.dataset.dock); } if (t) X.setUi({ tab: +t.dataset.tab }); });
+
+C.projector.mount(stage); C.teacher.mount(panel, X); C.setup.mount(home, X); layout();
+const old = X.saved(); if (old && old.actions.length && prefs.live) begin(old); else C.setup.render();
+window.addEventListener('pagehide', () => { prefs.live = !!state; S.setPrefs(prefs); });
+net.send({ t: 'who' });
+G.CSC.debug = () => state;
+})(window);
+
+</script>
+</body>
+</html>
