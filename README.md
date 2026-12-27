@@ -130,3 +130,7 @@ Na później: drugi towar i ceny względne, edytor scenariuszy, kredyt, audyt ka
 ## Licencja
 
 MIT. © 2026 [CappySoft.pl](https://cappysoft.pl/)
+
+## Dostępność
+
+Stan dostępności (WCAG 2.2 AA) opisuje [DOSTEPNOSC.md](DOSTEPNOSC.md).
